@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DealStudio Pro — IB Valuation & Risk Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:14px;}
+body{background:#090c10;color:#e8edf2;font-family:'IBM Plex Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:#0d1117;}
+::-webkit-scrollbar-thumb{background:#1e2a35;border-radius:2px;}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+input:focus,select:focus{outline:none;}
+:root{--bg:#090c10;--surface:#0d1117;--panel:#111820;--panel-hi:#141e2a;--border:#1e2a35;--border-hi:#2a3a4a;--gold:#c9a84c;--gold-dim:#8a6e30;--gold-faint:#1a1507;--mint:#2ecc8f;--mint-dim:#1a7a55;--red:#e05a5a;--red-dim:#7a2a2a;--blue:#5a9ee0;--amber:#e8a020;--text:#e8edf2;--text-mid:#9aaab8;--text-dim:#6b7f92;}
+.serif{font-family:'Playfair Display',serif;}.mono{font-family:'IBM Plex Mono',monospace;}
+.label{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.14em;color:var(--text-dim);}.label.accent{color:var(--gold-dim);}
+#app{position:relative;min-height:100vh;}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");}
+.ambient{position:fixed;top:-180px;left:50%;transform:translateX(-50%);width:700px;height:360px;border-radius:50%;background:radial-gradient(ellipse,rgba(201,168,76,.05) 0%,transparent 70%);pointer-events:none;z-index:0;}
+#nav{position:sticky;top:0;z-index:100;background:rgba(13,17,23,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);}
+.nav-inner{max-width:1280px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:52px;gap:16px;}
+.nav-brand{display:flex;align-items:baseline;gap:10px;flex-shrink:0;}
+.nav-brand .wordmark{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;color:var(--gold);letter-spacing:-.01em;}
+.nav-brand .version{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:.18em;text-transform:uppercase;}
+.nav-tabs{display:flex;gap:2px;}
+.nav-tab{padding:5px 14px;border:none;background:transparent;border-bottom:2px solid transparent;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .15s;font-weight:400;}
+.nav-tab.active{color:var(--gold);border-bottom:2px solid var(--gold);font-weight:600;}
+.nav-badge{background:var(--gold-faint);border:1px solid var(--gold-dim);border-radius:4px;padding:3px 10px;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--gold-dim);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;}
+#company-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:9px 28px;}
+.cbar{max-width:1280px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.company-select{background:var(--panel-hi);border:1px solid var(--border-hi);border-radius:5px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:7px 32px 7px 12px;cursor:pointer;min-width:280px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%238a6e30' d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;}
+.company-select option{background:#111820;}
+.sector-badge{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:3px 10px;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.1em;}
+.cap-badge{font-family:'IBM Plex Mono',monospace;font-size:9px;padding:3px 8px;border-radius:12px;border:1px solid;}
+.cap-large{color:#5a9ee0;border-color:#2a4a7a;}.cap-mid{color:#e8a020;border-color:#6a3a08;}.cap-small{color:#2ecc8f;border-color:#1a7a55;}
+#override-warning{display:none;background:rgba(232,160,32,.1);border:1px solid rgba(232,160,32,.4);border-radius:5px;padding:5px 12px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--amber);}
+#content{max-width:1280px;margin:0 auto;padding:24px 28px 64px;position:relative;z-index:1;}
+.tab-panel{display:none;}.tab-panel.active{display:block;}
+.section-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:600;color:var(--text);letter-spacing:-.01em;margin-bottom:4px;}
+.section-sub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:20px;}
+.rule{display:flex;align-items:center;gap:12px;margin:18px 0 13px;}.rule-line{flex:1;height:1px;background:linear-gradient(90deg,rgba(138,110,48,.5),transparent);}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}.grid-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;}.grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}.grid-6{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:18px 20px;}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;cursor:default;}
+.kpi:hover{transform:scale(1.022);box-shadow:0 4px 22px rgba(0,0,0,.45);border-color:var(--border-hi);}
+.kpi.accent{border-color:rgba(201,168,76,.3);}.kpi.accent::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,rgba(201,168,76,0),var(--gold),rgba(201,168,76,0));}.kpi.accent:hover{box-shadow:0 4px 26px rgba(201,168,76,.1);}
+.kpi.warn{border-color:rgba(224,90,90,.3);}
+.kpi-label{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.14em;color:var(--text-dim);}
+.kpi-value{font-family:'Playfair Display',serif;font-size:24px;font-weight:600;color:var(--text);line-height:1;letter-spacing:-.02em;}
+.kpi.accent .kpi-value{color:var(--gold);}.kpi.warn .kpi-value{color:var(--red);}
+.kpi-sub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);}
+.input-group{display:flex;flex-direction:column;gap:4px;}
+.input-wrap{display:flex;align-items:center;background:var(--panel-hi);border:1px solid var(--border);border-radius:4px;overflow:hidden;transition:border-color .15s;}.input-wrap:focus-within{border-color:var(--gold-dim);}
+.input-wrap input,.input-wrap select{flex:1;background:transparent;border:none;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:7px 10px;}
+.input-unit{padding:0 8px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;font-size:10px;flex-shrink:0;}
+.ds-table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:11px;}
+.ds-table th{padding:8px 12px;color:var(--text-dim);font-weight:400;font-size:9px;text-transform:uppercase;letter-spacing:.12em;border-bottom:1px solid var(--border);text-align:right;}.ds-table th:first-child{text-align:left;}
+.ds-table td{padding:7px 12px;border-bottom:1px solid rgba(30,42,53,.3);text-align:right;color:var(--text-mid);}.ds-table td:first-child{text-align:left;}.ds-table tr:nth-child(even) td{background:rgba(20,30,42,.3);}
+.td-gold{color:var(--gold);font-weight:500;}.td-mint{color:var(--mint);font-weight:500;}.td-text{color:var(--text);}.td-blue{color:var(--blue);}
+.tr-total td{border-top:1px solid var(--border)!important;background:var(--gold-faint)!important;color:var(--gold)!important;font-weight:600!important;}
+.editable-cell{background:transparent;border:none;color:var(--text-mid);font-family:'IBM Plex Mono',monospace;font-size:11px;text-align:right;width:100%;padding:0;cursor:text;}.editable-cell:focus{color:var(--gold);outline:1px solid var(--gold-dim);border-radius:2px;background:var(--gold-faint);}.cell-modified{color:var(--amber)!important;}
+.hc-base{background:rgba(26,21,7,.8);color:var(--gold);font-weight:600;}.hc-up2{background:rgba(26,122,85,.4);color:var(--mint);}.hc-up1{background:rgba(26,122,85,.2);color:rgba(46,204,143,.7);}.hc-dn1{background:rgba(122,42,42,.2);color:rgba(224,90,90,.7);}.hc-dn2{background:rgba(122,42,42,.4);color:var(--red);}
+.ds-btn{padding:8px 18px;border-radius:5px;border:1px solid var(--gold-dim);background:var(--gold-faint);color:var(--gold);font-family:'IBM Plex Mono',monospace;font-size:10px;cursor:pointer;letter-spacing:.1em;text-transform:uppercase;font-weight:500;transition:all .2s;}.ds-btn:hover{background:rgba(201,168,76,.1);border-color:var(--gold);}.ds-btn:disabled{opacity:.4;cursor:not-allowed;}
+.wacc-row{display:flex;align-items:center;gap:14px;padding:8px 0;border-bottom:1px solid rgba(30,42,53,.3);}.wacc-label{width:220px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);}.wacc-bar-t{flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden;}.wacc-bar-f{height:100%;border-radius:4px;transition:width .5s ease;}.wacc-val{width:52px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;}
+.add-tranche-btn{background:transparent;border:1px dashed var(--border-hi);border-radius:4px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:5px 14px;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:.08em;margin-top:6px;}.add-tranche-btn:hover{border-color:var(--gold-dim);color:var(--gold);}
+.remove-tranche{background:transparent;border:none;color:var(--red-dim);cursor:pointer;font-size:12px;padding:0 4px;transition:color .15s;}.remove-tranche:hover{color:var(--red);}
+#insight-idle,#insight-loading,#insight-error,#insight-result{display:none;}
+#insight-idle.show,#insight-loading.show,#insight-error.show,#insight-result.show{display:block;}
+@keyframes shimmer{0%{transform:translateX(-200%);}100%{transform:translateX(200%);}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.fade-in{animation:fadeIn .35s ease forwards;}.scroll-x{overflow-x:auto;}
+.ds-footer{text-align:center;padding:32px 0 18px;border-top:1px solid var(--border);margin-top:48px;}.ds-footer span{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;color:var(--text-dim);text-transform:uppercase;}.ds-footer .author{color:var(--gold-dim);font-weight:500;}
+/* Export UI */
+.export-wrap{position:relative;display:inline-block;}
+.export-trigger{display:flex;align-items:center;gap:6px;padding:4px 14px;border-radius:4px;border:1px solid var(--gold-dim);background:var(--gold-faint);color:var(--gold);font-family:'IBM Plex Mono',monospace;font-size:9px;cursor:pointer;letter-spacing:.1em;text-transform:uppercase;font-weight:500;transition:all .2s;white-space:nowrap;}
+.export-trigger:hover{background:rgba(201,168,76,.12);border-color:var(--gold);}
+.export-trigger svg{width:12px;height:12px;fill:currentColor;}
+.export-menu{position:absolute;top:100%;right:0;margin-top:4px;background:var(--panel);border:1px solid var(--border-hi);border-radius:6px;min-width:240px;z-index:200;display:none;box-shadow:0 8px 32px rgba(0,0,0,.5);overflow:hidden;}
+.export-menu.show{display:block;}
+.export-menu-header{padding:8px 14px;font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold-dim);border-bottom:1px solid var(--border);}
+.export-item{padding:9px 14px;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-mid);display:flex;justify-content:space-between;align-items:center;transition:all .12s;border-bottom:1px solid rgba(30,42,53,.15);}
+.export-item:hover{background:var(--panel-hi);color:var(--text);}.export-item:last-child{border-bottom:none;}
+.export-item.ei-all{background:var(--gold-faint);color:var(--gold);font-weight:500;}.export-item.ei-all:hover{background:rgba(201,168,76,.12);}
+.export-toast{position:fixed;bottom:24px;right:24px;background:var(--panel);border:1px solid var(--mint-dim);border-radius:6px;padding:10px 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--mint);z-index:500;display:none;box-shadow:0 4px 20px rgba(0,0,0,.5);animation:fadeIn .25s ease;}
+.export-toast.show{display:flex;align-items:center;gap:8px;}
+@media(max-width:900px){.grid-2,.grid-3,.grid-4,.grid-5,.grid-6{grid-template-columns:1fr;}.nav-tabs{overflow-x:auto;flex-wrap:nowrap;}.nav-badge{display:none;}}
+/* Search Bar */
+.search-wrap{position:relative;flex:1;max-width:260px;}
+.search-input{width:100%;background:var(--panel-hi);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:7px 12px 7px 30px;transition:border-color .15s;}
+.search-input:focus{border-color:var(--gold-dim);}
+.search-input::placeholder{color:var(--text-dim);}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-dim);font-size:12px;pointer-events:none;}
+.search-dropdown{position:absolute;top:100%;left:0;right:0;background:var(--panel);border:1px solid var(--border-hi);border-radius:0 0 6px 6px;max-height:280px;overflow-y:auto;z-index:200;display:none;}
+.search-dropdown.show{display:block;}
+.search-item{padding:8px 12px;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-mid);display:flex;justify-content:space-between;align-items:center;transition:background .1s;}
+.search-item:hover{background:var(--panel-hi);color:var(--text);}
+.search-item .si-ticker{color:var(--gold);font-weight:500;font-size:10px;}
+.search-item .si-sector{color:var(--text-dim);font-size:9px;}
+
+/* Filter Pills */
+.filter-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:0;}
+.filter-pill{padding:3px 10px;border-radius:12px;border:1px solid var(--border);background:transparent;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;font-size:9px;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;transition:all .15s;}
+.filter-pill.active{border-color:var(--gold-dim);background:var(--gold-faint);color:var(--gold);}
+.filter-pill:hover{border-color:var(--border-hi);color:var(--text-mid);}
+
+/* Screener Table */
+.screener-table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:11px;}
+.screener-table th{padding:8px 10px;color:var(--text-dim);font-weight:400;font-size:9px;text-transform:uppercase;letter-spacing:.1em;border-bottom:1px solid var(--border);text-align:right;cursor:pointer;user-select:none;transition:color .15s;white-space:nowrap;}
+.screener-table th:first-child{text-align:left;}
+.screener-table th:hover{color:var(--gold);}
+.screener-table th.sorted{color:var(--gold);font-weight:600;}
+.screener-table td{padding:7px 10px;border-bottom:1px solid rgba(30,42,53,.25);text-align:right;color:var(--text-mid);white-space:nowrap;}
+.screener-table td:first-child{text-align:left;}
+.screener-table tr:hover td{background:rgba(201,168,76,.03);}
+.screener-table .co-link{color:var(--text);cursor:pointer;font-weight:400;transition:color .15s;}
+.screener-table .co-link:hover{color:var(--gold);}
+.screener-row-buy{border-left:2px solid var(--mint);}
+.screener-row-sell{border-left:2px solid var(--red);}
+
+/* Verdict Badge */
+.verdict-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;}
+.verdict-up{background:rgba(46,204,143,.1);border:1px solid rgba(46,204,143,.3);color:var(--mint);}
+.verdict-dn{background:rgba(224,90,90,.1);border:1px solid rgba(224,90,90,.3);color:var(--red);}
+.verdict-neutral{background:rgba(232,160,32,.1);border:1px solid rgba(232,160,32,.3);color:var(--amber);}
+
+/* Comparison Modal */
+.compare-overlay{position:fixed;inset:0;background:rgba(9,12,16,.85);z-index:300;display:none;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto;backdrop-filter:blur(6px);}
+.compare-overlay.show{display:flex;}
+.compare-card{background:var(--panel);border:1px solid var(--border);border-radius:8px;width:100%;max-width:1200px;padding:24px 28px;position:relative;}
+.compare-close{position:absolute;top:12px;right:16px;background:transparent;border:none;color:var(--text-dim);font-size:18px;cursor:pointer;transition:color .15s;}
+.compare-close:hover{color:var(--red);}
+.compare-grid{display:grid;gap:12px;}
+.compare-col{background:var(--panel-hi);border:1px solid var(--border);border-radius:6px;padding:14px 16px;}
+.compare-col-header{font-family:'Playfair Display',serif;font-size:16px;font-weight:600;color:var(--text);margin-bottom:4px;}
+.compare-col-ticker{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--gold);margin-bottom:12px;}
+.compare-metric{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(30,42,53,.25);}
+.compare-metric-label{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.1em;}
+.compare-metric-val{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text);}
+.compare-best{color:var(--mint) !important;font-weight:500;}
+
+/* Compare checkbox in screener */
+.compare-check{width:14px;height:14px;accent-color:var(--gold);cursor:pointer;}
+
+/* Top Opportunities Cards */
+.opp-card{background:linear-gradient(135deg,var(--panel),var(--panel-hi));border:1px solid var(--border);border-radius:7px;padding:14px 16px;cursor:pointer;transition:all .18s;}
+.opp-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.4);border-color:var(--border-hi);}
+.opp-rank{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:var(--gold-dim);line-height:1;}
+
+/* Screener stats bar */
+.screener-stats{display:flex;gap:20px;padding:10px 16px;background:var(--panel);border:1px solid var(--border);border-radius:6px;margin-bottom:16px;}
+.screener-stat{display:flex;flex-direction:column;gap:2px;}
+.screener-stat-label{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:.12em;color:var(--text-dim);}
+.screener-stat-val{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500;color:var(--text);}
+
+</style>
+</head>
+<body>
+<div id="app">
+<div class="grain"></div><div class="ambient"></div>
+<div id="nav"><div class="nav-inner">
+<div class="nav-brand"><span class="wordmark">DealStudio</span><span class="version">Pro · v5.0</span></div>
+<nav class="nav-tabs">
+<button class="nav-tab active" onclick="showTab('overview')">Overview</button>
+<button class="nav-tab" onclick="showTab('valuation')">Valuation</button>
+<button class="nav-tab" onclick="showTab('wacc')">WACC</button>
+<button class="nav-tab" onclick="showTab('risk')">Risk</button>
+<button class="nav-tab" onclick="showTab('financials')">Financials</button>
+<button class="nav-tab" onclick="showTab('insights')">Intelligence</button>
+<button class="nav-tab" onclick="showTab('screener')">Screener</button>
+</nav>
+<div class="export-wrap">
+<button class="export-trigger" onclick="toggleExportMenu()">
+<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM14 8V2l6 6h-6zM8 13h8v2H8v-2zm0 4h8v2H8v-2zm0-8h3v2H8V9z"/></svg>
+Export
+</button>
+<div class="export-menu" id="export-menu">
+<div class="export-menu-header">Export to Excel (.xlsx)</div>
+<div class="export-item" onclick="exportTab('overview')"><span>Overview</span><span>→</span></div>
+<div class="export-item" onclick="exportTab('valuation')"><span>DCF Valuation</span><span>→</span></div>
+<div class="export-item" onclick="exportTab('wacc')"><span>WACC Engine</span><span>→</span></div>
+<div class="export-item" onclick="exportTab('risk')"><span>Beta &amp; Risk</span><span>→</span></div>
+<div class="export-item" onclick="exportTab('financials')"><span>Financials</span><span>→</span></div>
+<div class="export-item" onclick="exportTab('intelligence')"><span>Intelligence Report</span><span>→</span></div>
+<div class="export-item ei-all" onclick="exportAll()"><span>⚡ Export All (Multi-Sheet)</span><span>⬇</span></div>
+</div></div>
+<div class="nav-badge">Local · No API · Confidential</div>
+</div></div>
+<div id="company-bar"><div class="cbar">
+<select class="company-select" id="company-select" onchange="loadCompany(this.value)"></select>
+<span class="sector-badge" id="co-sector">—</span>
+<span class="cap-badge" id="co-cap">—</span>
+<div id="override-warning">⚠ Amber values differ from preset data</div>
+<div class="search-wrap" style="margin-left:auto;">
+    <span class="search-icon">⌕</span>
+    <input class="search-input" type="text" id="co-search" placeholder="Search ticker or company..." oninput="searchCompany(this.value)" onfocus="this.select()"/>
+    <div class="search-dropdown" id="search-dropdown"></div>
+  </div>
+</div></div>
+<div id="content">
+<div id="tab-overview" class="tab-panel active">
+<div style="background:linear-gradient(135deg,var(--panel),var(--panel-hi));border:1px solid var(--border);border-radius:8px;padding:22px 26px;position:relative;overflow:hidden;margin-bottom:16px;">
+<div style="position:absolute;right:0;top:0;bottom:0;width:260px;background:radial-gradient(ellipse at right,rgba(201,168,76,.06),transparent 70%);pointer-events:none;"></div>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;"><div>
+<div class="serif" style="font-size:30px;font-weight:700;color:var(--text);letter-spacing:-.02em;line-height:1;" id="ov-company">—</div>
+<div style="display:flex;gap:10px;margin-top:8px;align-items:center;flex-wrap:wrap;">
+<div style="background:var(--gold-faint);border:1px solid var(--gold-dim);border-radius:4px;padding:3px 10px;"><span class="mono" style="font-size:11px;color:var(--gold);font-weight:500;" id="ov-ticker">—</span></div>
+<span class="mono" style="font-size:11px;color:var(--text-dim);" id="ov-sector-full">—</span>
+<span style="width:1px;height:12px;background:var(--border);display:inline-block;"></span>
+<span class="mono" style="font-size:11px;color:var(--text-dim);">Mkt Cap: <span style="color:var(--text-mid);" id="ov-mcap">—</span></span>
+</div></div>
+<div style="text-align:right;flex-shrink:0;"><div class="serif" style="font-size:26px;font-weight:600;" id="ov-perf">—</div><div class="mono" style="font-size:10px;color:var(--text-dim);">1Y Return (Est.)</div></div></div>
+<div style="margin-top:16px;"><div style="display:flex;gap:16px;margin-bottom:7px;">
+<div style="display:flex;align-items:center;gap:5px;"><div style="width:18px;height:2px;background:var(--gold);border-radius:1px;"></div><span class="mono" style="font-size:10px;color:var(--text-dim);" id="ov-ticker-leg">—</span></div>
+<div style="display:flex;align-items:center;gap:5px;"><div style="width:18px;height:1px;background:var(--blue);border-radius:1px;"></div><span class="mono" style="font-size:10px;color:var(--text-dim);">NIFTY 50</span></div></div>
+<svg id="perf-svg" width="100%" height="84" viewBox="0 0 800 84" preserveAspectRatio="none" style="display:block;"></svg></div></div>
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+    <div id="ov-verdict"></div>
+    <div id="ov-upside-badge" style="display:none;"></div>
+    <div style="flex:1;"></div>
+    <button class="ds-btn" onclick="openComparison()" style="font-size:9px;padding:5px 14px;">⇄ Compare</button>
+  </div>
+<div class="grid-5" style="margin-bottom:14px;" id="ov-kpis-1"></div>
+<div class="rule"><span class="label accent">Key Financial Snapshot</span><div class="rule-line"></div></div>
+<div class="grid-4" id="ov-kpis-2"></div></div>
+<div id="tab-valuation" class="tab-panel">
+<div class="section-title">DCF Valuation Engine</div><div class="section-sub">Drivers-based FCFF · Blended GGM + Exit Multiple terminal value · Live sensitivity · WACC auto-synced</div>
+<div class="grid-3" style="margin-bottom:20px;">
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">Revenue Drivers</span><div class="rule-line"></div></div><div style="display:flex;flex-direction:column;gap:9px;">
+<div class="input-group"><div class="label">Base Revenue (₹ Cr)</div><div class="input-wrap"><input type="number" id="i-baseRev" value="880000" oninput="calcDCF()"/><span class="input-unit">Cr</span></div></div>
+<div class="input-group"><div class="label">Revenue Growth Rate</div><div class="input-wrap"><input type="number" id="i-revGrowth" value="12.0" step="0.1" oninput="calcDCF()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">EBITDA Margin</div><div class="input-wrap"><input type="number" id="i-ebitdaMargin" value="18.5" step="0.1" oninput="calcDCF()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">Tax Rate</div><div class="input-wrap"><input type="number" id="i-taxRate" value="25.0" step="0.5" oninput="calcDCF()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">D&amp;A (₹ Cr)</div><div class="input-wrap"><input type="number" id="i-da" value="28000" oninput="calcDCF()"/><span class="input-unit">Cr</span></div></div></div></div>
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">Capex &amp; Working Capital</span><div class="rule-line"></div></div><div style="display:flex;flex-direction:column;gap:9px;">
+<div class="input-group"><div class="label">Capex (₹ Cr)</div><div class="input-wrap"><input type="number" id="i-capex" value="55000" oninput="calcDCF()"/><span class="input-unit">Cr</span></div></div>
+<div class="input-group"><div class="label">NWC Change % of Rev</div><div class="input-wrap"><input type="number" id="i-nwcPct" value="1.3" step="0.1" oninput="calcDCF()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">Net Debt (₹ Cr)</div><div class="input-wrap"><input type="number" id="i-netDebt" value="120000" oninput="calcDCF()"/><span class="input-unit">Cr</span></div></div>
+<div class="input-group"><div class="label">Shares Outstanding (Cr)</div><div class="input-wrap"><input type="number" id="i-shares" value="6766" oninput="calcDCF()"/><span class="input-unit">Cr</span></div></div>
+<div class="input-group"><div class="label">Projection Years</div><div class="input-wrap"><input type="number" id="i-years" value="5" min="3" max="10" step="1" oninput="calcDCF()"/></div></div></div></div>
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">Discount &amp; Terminal</span><div class="rule-line"></div></div><div style="display:flex;flex-direction:column;gap:9px;">
+<div class="input-group"><div class="label">WACC (auto-synced from WACC tab)</div><div class="input-wrap" style="background:var(--gold-faint);border-color:rgba(201,168,76,.3);"><input type="number" id="i-wacc" value="11.2" step="0.1" oninput="calcDCF()"/><span class="input-unit" style="color:var(--gold-dim);">%</span></div></div>
+<div class="input-group"><div class="label">Terminal Growth Rate</div><div class="input-wrap"><input type="number" id="i-tgr" value="5.0" step="0.1" oninput="calcDCF()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">Exit EV/EBITDA Multiple</div><div class="input-wrap"><input type="number" id="i-exitMult" value="10" step="0.5" oninput="calcDCF()"/><span class="input-unit">x</span></div></div></div>
+<div class="rule"><span class="label accent">Live Output</span><div class="rule-line"></div></div>
+<div id="dcf-output-rows"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0 0;border-top:1px solid var(--border);margin-top:6px;">
+<span class="mono" style="font-size:10px;color:var(--gold-dim);font-weight:500;text-transform:uppercase;letter-spacing:.1em;">Intrinsic Value / Share</span>
+<span class="mono" style="font-size:16px;color:var(--gold);font-weight:600;" id="dcf-price">₹—</span></div></div></div>
+<div class="rule"><span class="label accent">FCFF Projection Schedule</span><div class="rule-line"></div></div>
+<div class="scroll-x"><table class="ds-table"><thead><tr><th style="text-align:left;">Year</th><th>Growth</th><th>Revenue</th><th>EBITDA</th><th>EBIT</th><th>NOPAT</th><th>FCFF</th><th>PV(FCFF)</th></tr></thead><tbody id="proj-tbody"></tbody></table></div>
+<div class="rule" style="margin-top:22px;"><span class="label accent">Sensitivity — Intrinsic Value / Share (WACC × TGR)</span><div class="rule-line"></div></div>
+<div class="scroll-x"><table class="ds-table" id="sens-table" style="margin-bottom:10px;"></table></div>
+<div style="display:flex;gap:14px;flex-wrap:wrap;">
+<div style="display:flex;gap:5px;align-items:center;"><div style="width:8px;height:8px;border-radius:2px;background:var(--mint);"></div><span class="mono" style="font-size:9px;color:var(--text-dim);">Upside &gt;12%</span></div>
+<div style="display:flex;gap:5px;align-items:center;"><div style="width:8px;height:8px;border-radius:2px;background:rgba(46,204,143,.5);"></div><span class="mono" style="font-size:9px;color:var(--text-dim);">Upside 4–12%</span></div>
+<div style="display:flex;gap:5px;align-items:center;"><div style="width:8px;height:8px;border-radius:2px;background:var(--gold);"></div><span class="mono" style="font-size:9px;color:var(--text-dim);">Base Case</span></div>
+<div style="display:flex;gap:5px;align-items:center;"><div style="width:8px;height:8px;border-radius:2px;background:rgba(224,90,90,.5);"></div><span class="mono" style="font-size:9px;color:var(--text-dim);">Downside 4–12%</span></div>
+<div style="display:flex;gap:5px;align-items:center;"><div style="width:8px;height:8px;border-radius:2px;background:var(--red);"></div><span class="mono" style="font-size:9px;color:var(--text-dim);">Downside &gt;12%</span></div></div></div>
+<div id="tab-wacc" class="tab-panel"><div class="section-title">WACC Engine</div><div class="section-sub">Full institutional build-up · CAPM Ke with CRP + Size Premium · Rating-implied Kd · Debt tranches · Tax shield</div>
+<div class="grid-3" style="margin-bottom:20px;">
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">Cost of Equity — CAPM Build-Up</span><div class="rule-line"></div></div><div style="display:flex;flex-direction:column;gap:9px;">
+<div class="input-group"><div class="label">Risk-Free Rate (10Y G-Sec)</div><div class="input-wrap"><input type="number" id="w-rf" value="6.80" step="0.05" oninput="calcWACC()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">Equity Risk Premium</div><div class="input-wrap"><input type="number" id="w-erp" value="5.50" step="0.1" oninput="calcWACC()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">Re-Levered Beta (βL)</div><div class="input-wrap" style="background:var(--gold-faint);border-color:rgba(201,168,76,.2);"><input type="number" id="w-beta" value="0.92" step="0.01" oninput="calcWACC()"/><span class="input-unit" style="color:var(--gold-dim);">β</span></div></div>
+<div class="input-group"><div class="label">Country Risk Premium (India)</div><div class="input-wrap"><input type="number" id="w-crp" value="1.20" step="0.1" oninput="calcWACC()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">Size Premium</div><div class="input-wrap"><input type="number" id="w-size" value="0.00" step="0.1" oninput="calcWACC()"/><span class="input-unit">%</span></div></div></div>
+<div style="margin-top:14px;padding:10px 12px;background:var(--gold-faint);border:1px solid rgba(201,168,76,.2);border-radius:5px;">
+<div class="mono" style="font-size:9px;color:var(--gold-dim);text-transform:uppercase;letter-spacing:.1em;">Ke = Rf + β·ERP + CRP + Size</div>
+<div class="serif" style="font-size:22px;color:var(--gold);margin-top:4px;" id="w-ke-out">—</div></div></div>
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">Cost of Debt — Rating-Implied</span><div class="rule-line"></div></div><div style="display:flex;flex-direction:column;gap:9px;">
+<div class="input-group"><div class="label">Credit Rating</div><div class="input-wrap"><select id="w-rating" onchange="toggleKdManual();calcWACC();" style="flex:1;background:transparent;border:none;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:7px 10px;cursor:pointer;">
+<option value="0.40">AAA — Spread +40bps</option><option value="0.65">AA+ — Spread +65bps</option><option value="0.90">AA — Spread +90bps</option><option value="1.20" selected>AA- — Spread +120bps</option><option value="1.60">A+ — Spread +160bps</option><option value="2.10">A — Spread +210bps</option><option value="2.80">BBB — Spread +280bps</option><option value="4.00">BB — Spread +400bps</option><option value="manual">Manual Override</option></select></div></div>
+<div class="input-group" id="kd-manual-wrap" style="display:none;"><div class="label">Manual Pre-Tax Kd</div><div class="input-wrap"><input type="number" id="w-kd-manual" value="7.50" step="0.1" oninput="calcWACC()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">Tax Rate</div><div class="input-wrap"><input type="number" id="w-tax" value="25.0" step="0.5" oninput="calcWACC()"/><span class="input-unit">%</span></div></div></div>
+<div class="rule"><span class="label accent">Debt Tranches</span><div class="rule-line"></div></div>
+<table class="ds-table" id="tranche-table"><thead><tr><th style="text-align:left;">Tranche</th><th>₹ Cr</th><th>Rate %</th><th></th></tr></thead><tbody id="tranche-tbody"></tbody></table>
+<button class="add-tranche-btn" onclick="addTranche()">+ Add Tranche</button>
+<div style="margin-top:12px;padding:10px 12px;background:rgba(90,158,224,.06);border:1px solid rgba(90,158,224,.2);border-radius:5px;">
+<div class="mono" style="font-size:9px;color:var(--blue);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;">Wtd Kd (Pre-Tax) · After-Tax Kd</div>
+<div style="display:flex;gap:16px;align-items:baseline;"><div class="serif" style="font-size:20px;color:var(--blue);" id="w-kd-out">—</div><div class="mono" style="color:var(--text-dim);">→</div><div class="serif" style="font-size:20px;color:var(--text-mid);" id="w-kdat-out">—</div></div></div></div>
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">Capital Structure</span><div class="rule-line"></div></div><div style="display:flex;flex-direction:column;gap:9px;">
+<div class="input-group"><div class="label">Total Equity (₹ Cr)</div><div class="input-wrap"><input type="number" id="w-equity-val" value="680000" oninput="calcWACC()"/><span class="input-unit">Cr</span></div></div>
+<div class="input-group"><div class="label">Total Debt (₹ Cr)</div><div class="input-wrap"><input type="number" id="w-debt-val" value="280000" oninput="calcWACC()"/><span class="input-unit">Cr</span></div></div>
+<div style="padding:8px 10px;background:var(--panel-hi);border:1px solid var(--border);border-radius:4px;"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span class="mono" style="font-size:9px;color:var(--text-dim);">Equity Weight (We)</span><span class="mono" style="font-size:11px;color:var(--text);" id="w-we-disp">—</span></div><div style="display:flex;justify-content:space-between;"><span class="mono" style="font-size:9px;color:var(--text-dim);">Debt Weight (Wd)</span><span class="mono" style="font-size:11px;color:var(--text);" id="w-wd-disp">—</span></div></div>
+<div class="input-group"><div class="label">Annual Interest Expense (₹ Cr)</div><div class="input-wrap"><input type="number" id="w-interest" value="18000" oninput="calcWACC()"/><span class="input-unit">Cr</span></div></div></div>
+<div class="rule"><span class="label accent">Tax Shield</span><div class="rule-line"></div></div>
+<div style="padding:10px 12px;background:rgba(46,204,143,.04);border:1px solid rgba(46,204,143,.15);border-radius:5px;margin-bottom:14px;">
+<div class="mono" style="font-size:9px;color:var(--mint-dim);text-transform:uppercase;letter-spacing:.1em;">Tax Shield = Interest × Tax Rate</div>
+<div class="serif" style="font-size:20px;color:var(--mint);margin-top:4px;" id="w-taxshield-out">—</div></div>
+<div style="padding:14px 16px;background:var(--gold-faint);border:1px solid rgba(201,168,76,.35);border-radius:6px;position:relative;overflow:hidden;">
+<div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,rgba(201,168,76,0),var(--gold),rgba(201,168,76,0));"></div>
+<div class="mono" style="font-size:9px;color:var(--gold-dim);text-transform:uppercase;letter-spacing:.1em;">WACC = Ke·We + Kd(1−t)·Wd</div>
+<div class="serif" style="font-size:28px;color:var(--gold);font-weight:600;margin-top:6px;" id="w-wacc-out">—</div>
+<div class="mono" style="font-size:9px;color:var(--gold-dim);margin-top:4px;" id="w-wacc-formula">—</div></div></div></div>
+<div class="rule"><span class="label accent">WACC Build-Up Bridge</span><div class="rule-line"></div></div>
+<div class="panel" id="wacc-bridge"></div></div>
+<div id="tab-risk" class="tab-panel"><div class="section-title">Beta &amp; Risk Engine</div><div class="section-sub">Beta decomposition · Hamada unleveraging · CAPM · Risk metrics · VaR · Comp re-levering</div>
+<div class="grid-3" style="margin-bottom:20px;">
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">Beta Inputs</span><div class="rule-line"></div></div>
+<div style="background:var(--panel-hi);border:1px solid var(--border);border-radius:5px;padding:10px 12px;margin-bottom:10px;"><div class="label">Regression Beta (simulated)</div><div class="serif" style="font-size:22px;color:var(--blue);margin-top:3px;" id="r-regbeta">—</div><div class="mono" style="font-size:9px;color:var(--text-dim);">vs NIFTY 50 · 1Y daily returns</div></div>
+<div style="display:flex;flex-direction:column;gap:9px;">
+<div class="input-group"><div class="label">Raw (Levered) Beta</div><div class="input-wrap"><input type="number" id="r-rawBeta" value="0.92" step="0.01" oninput="calcRisk()"/></div></div>
+<div class="input-group"><div class="label">Debt / Equity Ratio</div><div class="input-wrap"><input type="number" id="r-de" value="0.42" step="0.01" oninput="calcRisk()"/></div></div>
+<div class="input-group"><div class="label">Tax Rate</div><div class="input-wrap"><input type="number" id="r-taxRate" value="25.0" step="0.5" oninput="calcRisk()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">Alpha Adj (Size/Liquidity)</div><div class="input-wrap"><input type="number" id="r-alpha" value="0.50" step="0.1" oninput="calcRisk()"/><span class="input-unit">%</span></div></div></div></div>
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">CAPM Parameters</span><div class="rule-line"></div></div><div style="display:flex;flex-direction:column;gap:9px;">
+<div class="input-group"><div class="label">Risk-Free Rate</div><div class="input-wrap"><input type="number" id="r-rf" value="6.80" step="0.05" oninput="calcRisk()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">Equity Risk Premium</div><div class="input-wrap"><input type="number" id="r-erp" value="5.50" step="0.1" oninput="calcRisk()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">Pre-Tax Cost of Debt</div><div class="input-wrap"><input type="number" id="r-kd" value="7.50" step="0.1" oninput="calcRisk()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">Equity Weight</div><div class="input-wrap"><input type="number" id="r-we" value="71.0" step="0.5" oninput="calcRisk()"/><span class="input-unit">%</span></div></div>
+<div class="input-group"><div class="label">Debt Weight</div><div class="input-wrap"><input type="number" id="r-wd" value="29.0" step="0.5" oninput="calcRisk()"/><span class="input-unit">%</span></div></div></div></div>
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">Beta Output</span><div class="rule-line"></div></div><div id="beta-output-rows"></div>
+<div class="rule"><span class="label accent">CAPM Output</span><div class="rule-line"></div></div><div id="capm-output-rows"></div></div></div>
+<div class="rule"><span class="label accent">Quantitative Risk Metrics</span><div class="rule-line"></div></div>
+<div class="grid-6" style="margin-bottom:20px;" id="risk-metrics-grid"></div>
+<div class="rule"><span class="label accent">Cost of Equity — Risk Decomposition</span><div class="rule-line"></div></div>
+<div class="panel" style="margin-bottom:20px;"><div id="ke-bars"></div><div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border);margin-top:10px;"><span class="mono" style="font-size:10px;color:var(--gold-dim);font-weight:500;text-transform:uppercase;letter-spacing:.1em;">Total Ke</span><span class="mono" style="font-size:14px;color:var(--gold);font-weight:600;" id="ke-total">—</span></div></div>
+<div class="grid-2" style="margin-bottom:20px;">
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">Rolling 30-Day Volatility</span><div class="rule-line"></div></div><svg id="vol-svg" width="100%" height="70" viewBox="0 0 600 70" preserveAspectRatio="none" style="display:block;margin-top:4px;"></svg><div style="display:flex;justify-content:space-between;margin-top:6px;"><span class="mono" style="font-size:9px;color:var(--text-dim);">52W Ago</span><span class="mono" style="font-size:9px;color:var(--amber);" id="vol-current">—</span></div></div>
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">Daily Return Distribution</span><div class="rule-line"></div></div><div id="ret-dist" style="display:flex;gap:1px;align-items:flex-end;height:60px;margin-top:8px;"></div><div style="display:flex;justify-content:space-between;margin-top:6px;"><span class="mono" style="font-size:9px;color:var(--red);">−5%</span><span class="mono" style="font-size:9px;color:var(--text-dim);">Daily Returns</span><span class="mono" style="font-size:9px;color:var(--mint);">+5%</span></div></div></div>
+<div class="rule"><span class="label accent">Comparable Beta — Hamada Re-Levering</span><div class="rule-line"></div></div>
+<div class="scroll-x" style="margin-bottom:20px;"><table class="ds-table"><thead><tr><th style="text-align:left;">Company</th><th>Raw β</th><th>D/E</th><th>Unlevered β</th><th>Re-Levered β</th><th>Ke (CAPM)</th></tr></thead><tbody id="comp-tbody"></tbody></table></div>
+<div class="rule"><span class="label accent">Ke Sensitivity — Beta × ERP</span><div class="rule-line"></div></div>
+<div class="scroll-x"><table class="ds-table" id="ke-sens-table"></table></div></div>
+<div id="tab-financials" class="tab-panel">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;"><div><div class="section-title">Financial Statements</div><div class="section-sub">5-year historical · Click any value to edit · Amber = overridden from preset</div></div><button class="ds-btn" onclick="resetFinancials()">↺ Reset to Preset</button></div>
+<div class="grid-2" style="margin-bottom:20px;">
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">Revenue (₹ Cr)</span><div class="rule-line"></div></div><div id="rev-chart-wrap" style="position:relative;"></div><div style="display:flex;justify-content:space-between;margin-top:8px;"><span class="mono" style="font-size:9px;color:var(--text-dim);">5Y CAGR</span><span class="mono" style="font-size:10px;color:var(--blue);font-weight:500;" id="rev-cagr">—</span></div></div>
+<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">EBITDA (₹ Cr)</span><div class="rule-line"></div></div><div id="ebitda-chart-wrap" style="position:relative;"></div><div style="display:flex;justify-content:space-between;margin-top:8px;"><span class="mono" style="font-size:9px;color:var(--text-dim);">5Y CAGR</span><span class="mono" style="font-size:10px;color:var(--gold);font-weight:500;" id="ebitda-cagr">—</span></div></div></div>
+<div class="rule"><span class="label accent">Income Statement — Editable</span><div class="rule-line"></div></div>
+<div class="scroll-x" style="margin-bottom:20px;"><table class="ds-table" id="pl-table"></table></div>
+<div class="rule"><span class="label accent">Balance Sheet &amp; Capital Efficiency</span><div class="rule-line"></div></div>
+<div class="grid-4" id="bs-kpis"></div></div>
+<div id="tab-insights" class="tab-panel">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;"><div><div class="section-title">Intelligence Layer</div><div class="section-sub">Rule-based analyst engine · Live from all inputs · Generates on demand</div></div><button id="gen-btn" class="ds-btn" onclick="generateInsights()" style="font-size:11px;padding:10px 22px;">⚡ Generate Insights</button></div>
+<div id="insight-idle" class="show"><div style="background:var(--panel);border:1px dashed var(--border);border-radius:8px;padding:48px 32px;text-align:center;"><div class="serif" style="font-size:20px;color:var(--text-dim);margin-bottom:8px;">Analyst Ready</div><div class="mono" style="font-size:11px;color:var(--text-dim);">Click "Generate Insights" — synthesises all module inputs into institutional-grade commentary.</div></div></div>
+<div id="insight-loading"><div style="background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:48px 32px;text-align:center;"><div class="serif" style="font-size:18px;color:var(--text-mid);">Synthesising financial data...</div><div style="margin-top:16px;height:2px;background:var(--border);border-radius:1px;overflow:hidden;"><div style="height:100%;background:linear-gradient(90deg,transparent,var(--gold),transparent);width:60%;animation:shimmer 1.5s infinite;"></div></div></div></div>
+<div id="insight-error"><div style="background:rgba(122,42,42,.2);border:1px solid rgba(224,90,90,.3);border-radius:8px;padding:20px;"><span class="mono" style="font-size:11px;color:var(--red);">Analysis failed. Check inputs and try again.</span></div></div>
+<div id="insight-result"></div></div>
+<div id="tab-screener" class="tab-panel">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+    <div><div class="section-title">Equity Screener</div><div class="section-sub">All companies · DCF-implied upside · Sortable · Click any row to analyse</div></div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+    <span class="label" style="margin-right:4px;">Cap:</span>
+    <button class="filter-pill active" onclick="filterCap('all',this)">All</button>
+    <button class="filter-pill" onclick="filterCap('large',this)">Large</button>
+    <button class="filter-pill" onclick="filterCap('mid',this)">Mid</button>
+    <button class="filter-pill" onclick="filterCap('small',this)">Small</button>
+  </div>
+  <div class="screener-stats" id="screener-stats"></div>
+  <div class="rule"><span class="label accent">Top 5 Opportunities (by DCF Upside)</span><div class="rule-line"></div></div>
+  <div class="grid-5" style="margin-bottom:20px;" id="top-opps"></div>
+  <div class="rule"><span class="label accent">Full Universe</span><div class="rule-line"></div></div>
+  <div class="scroll-x">
+    <table class="screener-table" id="screener-tbl">
+      <thead><tr>
+        <th onclick="sortScreener('ticker')">Ticker</th>
+        <th onclick="sortScreener('name')" style="text-align:left;">Company</th>
+        <th onclick="sortScreener('cap')">Cap</th>
+        <th onclick="sortScreener('evEbitda')">EV/EBITDA</th>
+        <th onclick="sortScreener('pe')">P/E</th>
+        <th onclick="sortScreener('roce')">RoCE</th>
+        <th onclick="sortScreener('roe')">RoE</th>
+        <th onclick="sortScreener('fcfYield')">FCF Yld</th>
+        <th onclick="sortScreener('netDE')">Net D/E</th>
+        <th onclick="sortScreener('ret1y')">1Y Ret</th>
+        <th onclick="sortScreener('upside')" class="sorted">DCF Upside ↓</th>
+        <th onclick="sortScreener('verdict')">Verdict</th>
+      </tr></thead>
+      <tbody id="screener-tbody"></tbody>
+    </table>
+  </div>
+</div>
+</div></div>
+<div class="compare-overlay" id="compare-overlay" onclick="if(event.target===this)closeComparison()">
+  <div class="compare-card">
+    <button class="compare-close" onclick="closeComparison()">✕</button>
+    <div class="serif" style="font-size:20px;font-weight:600;color:var(--text);margin-bottom:4px;">Company Comparison</div>
+    <div class="mono" style="font-size:10px;color:var(--text-dim);margin-bottom:18px;">Side-by-side analysis</div>
+    <div id="compare-content"></div>
+  </div>
+</div>
+    
+<div class="export-toast" id="export-toast">✓ Exported</div>
+<script>
+const n2=v=>(isNaN(v)||v==null)?"—":v.toFixed(2);
+const n1=v=>(isNaN(v)||v==null)?"—":v.toFixed(1);
+const pct=(v,d=1)=>isNaN(v)?"—":`${(v*100).toFixed(d)}%`;
+const cr=v=>{if(isNaN(v)||v==null)return"—";const a=Math.abs(v),s=v<0?"-":"";if(a>=1e5)return`${s}₹${(a/1e5).toFixed(2)}L Cr`;if(a>=1e3)return`${s}₹${(a/1e3).toFixed(1)}K Cr`;return`${s}₹${a.toFixed(0)} Cr`;};
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+const el=id=>document.getElementById(id);
+const gv=id=>parseFloat(el(id).value)||0;
+const sv=(id,v)=>{const e=el(id);if(e)e.value=v;};
+function genPrices(seed,n=252,start=1000,v=0.018,d=0.0004){let p=start,s=seed;const rand=()=>{s=(s*1664525+1013904223)&0xffffffff;return(s>>>0)/0xffffffff;};const a=[p];for(let i=1;i<n;i++){const u1=rand(),u2=rand();const z=Math.sqrt(-2*Math.log(Math.max(u1,1e-10)))*Math.cos(2*Math.PI*u2);p*=Math.exp(d+v*z);a.push(p);}return a;}
+const BENCH=genPrices(42,252,19800,0.012,0.0003);
+const getStock=seed=>genPrices(seed,252,1000+seed*17,0.015+seed*.001,0.0003+seed*.00005);
+const rets=p=>p.slice(1).map((v,i)=>(v-p[i])/p[i]);
+function betaCalc(sr,mr){const n=Math.min(sr.length,mr.length),s=sr.slice(0,n),m=mr.slice(0,n),ms=s.reduce((a,b)=>a+b,0)/n,mm=m.reduce((a,b)=>a+b,0)/n;let c=0,vm=0;for(let i=0;i<n;i++){c+=(s[i]-ms)*(m[i]-mm);vm+=(m[i]-mm)**2;}return c/vm;}
+function volCalc(r){const n=r.length,mean=r.reduce((a,b)=>a+b,0)/n;return Math.sqrt(r.reduce((a,b)=>a+(b-mean)**2,0)/(n-1)*252);}
+function sharpeCalc(r,rf=0.068){return(r.reduce((a,b)=>a+b,0)/r.length*252-rf)/volCalc(r);}
+function sortinoCalc(r,rf=0.068){const rfd=rf/252,dn=r.filter(v=>v<rfd);if(!dn.length)return 99;const dv=Math.sqrt(dn.reduce((a,v)=>a+(v-rfd)**2,0)/dn.length*252);return(r.reduce((a,b)=>a+b,0)/r.length*252-rf)/dv;}
+function maxDDCalc(p){let peak=p[0],dd=0;for(const v of p){if(v>peak)peak=v;dd=Math.max(dd,(peak-v)/peak);}return dd;}
+function VaRCalc(r,c=0.95){const s=[...r].sort((a,b)=>a-b);return-s[Math.floor((1-c)*r.length)];}
+function blumeAdj(b){return 0.333+0.667*b;}
+
+const COMPANIES={
+  reliance:{name:"Reliance Industries Ltd",ticker:"RELIANCE",sector:"Energy · Petrochemicals · Telecom · Retail",cap:"large",mcap:"₹19.5L Cr",ret1y:0.142,seed:7,
+    dcf:{baseRev:880000,revGrowth:12,ebitdaMargin:18.5,taxRate:25,da:28000,capex:55000,nwcPct:1.3,wacc:11.2,tgr:5.0,exitMult:10,netDebt:120000,shares:6766,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.92,crp:1.20,size:0.00,rating:"1.20",equityVal:680000,debtVal:280000,interest:18000,tax:25,tranches:[{name:"NCD FY27",amt:120000,rate:7.2},{name:"ECB FY28",amt:80000,rate:6.8},{name:"Term Loan",amt:80000,rate:8.1}]},
+    risk:{rawBeta:0.92,de:0.42,taxRate:25,rf:6.80,erp:5.50,alpha:0.50,kd:7.50,we:71,wd:29},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[520000,620000,760000,820000,880000],ebitda:[88000,105000,138000,152000,163000],ebit:[60000,77000,110000,124000,135000],pat:[44000,53000,60000,63000,66700],debt:[280000,290000,295000,285000,280000],equity:[560000,610000,640000,665000,680000],cash:[95000,88000,75000,82000,90000]},
+    kpis:{evEbitda:10.8,pe:27.4,roce:10.2,roe:9.4,netDE:0.42,fcfYield:2.4,currentRatio:1.24,interestCover:6.8}},
+  tcs:{name:"Tata Consultancy Services",ticker:"TCS",sector:"IT Services · BPO · Consulting",cap:"large",mcap:"₹13.8L Cr",ret1y:0.087,seed:12,
+    dcf:{baseRev:240000,revGrowth:8.5,ebitdaMargin:26.0,taxRate:25,da:3200,capex:4800,nwcPct:0.5,wacc:10.5,tgr:4.5,exitMult:22,netDebt:-65000,shares:3625,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.68,crp:1.20,size:0.00,rating:"0.40",equityVal:1380000,debtVal:8000,interest:520,tax:25,tranches:[{name:"Working Capital",amt:8000,rate:5.5}]},
+    risk:{rawBeta:0.68,de:0.01,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:5.50,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[164177,191754,225458,240893,240000],ebitda:[43300,50200,58600,62600,62400],ebit:[40100,46900,55200,59300,59200],pat:[32430,38327,42147,45908,47000],debt:[7200,7500,8000,8200,8000],equity:[880000,1050000,1190000,1310000,1380000],cash:[55000,62000,68000,72000,75000]},
+    kpis:{evEbitda:22.1,pe:29.3,roce:52.4,roe:46.1,netDE:-0.08,fcfYield:3.2,currentRatio:2.8,interestCover:114}},
+  infosys:{name:"Infosys Ltd",ticker:"INFY",sector:"IT Services · Digital · Cloud",cap:"large",mcap:"₹6.2L Cr",ret1y:0.062,seed:19,
+    dcf:{baseRev:158000,revGrowth:7.0,ebitdaMargin:24.5,taxRate:25,da:2800,capex:3600,nwcPct:0.6,wacc:10.8,tgr:4.0,exitMult:20,netDebt:-42000,shares:4150,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.72,crp:1.20,size:0.00,rating:"0.40",equityVal:620000,debtVal:5000,interest:280,tax:25,tranches:[{name:"Working Capital",amt:5000,rate:5.5}]},
+    risk:{rawBeta:0.72,de:0.01,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:5.50,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[100472,121641,146767,153670,158000],ebitda:[24600,30400,36100,37600,38700],ebit:[22800,28500,34200,35700,36800],pat:[19351,22110,24108,26248,27000],debt:[4200,4500,5000,5200,5000],equity:[480000,540000,580000,610000,620000],cash:[28000,32000,36000,40000,42000]},
+    kpis:{evEbitda:15.8,pe:23.1,roce:38.2,roe:32.4,netDE:-0.06,fcfYield:3.8,currentRatio:2.4,interestCover:131}},
+  hdfc:{name:"HDFC Bank Ltd",ticker:"HDFCBANK",sector:"Private Sector Banking · Retail Finance",cap:"large",mcap:"₹12.4L Cr",ret1y:-0.032,seed:23,
+    dcf:{baseRev:240000,revGrowth:14.0,ebitdaMargin:48.0,taxRate:25,da:3500,capex:4200,nwcPct:0.2,wacc:12.5,tgr:5.5,exitMult:18,netDebt:0,shares:7500,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.05,crp:1.20,size:0.00,rating:"0.40",equityVal:1240000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.05,de:8.2,taxRate:25,rf:6.80,erp:5.50,alpha:0.20,kd:6.50,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[140000,158000,185000,214000,240000],ebitda:[64000,73000,86000,98000,115000],ebit:[60000,69000,82000,94000,110000],pat:[31116,36961,44109,60811,70000],debt:[0,0,0,0,0],equity:[890000,1020000,1140000,1230000,1240000],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:10.8,pe:17.7,roce:16.8,roe:15.4,netDE:0,fcfYield:4.1,currentRatio:1.1,interestCover:8.2}},
+  icici:{name:"ICICI Bank Ltd",ticker:"ICICIBANK",sector:"Private Sector Banking · Retail & Corporate",cap:"large",mcap:"₹9.1L Cr",ret1y:0.218,seed:31,
+    dcf:{baseRev:182000,revGrowth:16.0,ebitdaMargin:44.0,taxRate:25,da:2800,capex:3500,nwcPct:0.2,wacc:12.8,tgr:5.5,exitMult:16,netDebt:0,shares:7050,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.12,crp:1.20,size:0.00,rating:"0.40",equityVal:910000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.12,de:7.8,taxRate:25,rf:6.80,erp:5.50,alpha:0.30,kd:6.50,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[94000,116000,142000,162000,182000],ebitda:[38000,48000,61000,72000,80000],ebit:[34000,44000,57000,68000,75000],pat:[16193,23339,31896,40888,48000],debt:[0,0,0,0,0],equity:[580000,700000,800000,880000,910000],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:11.4,pe:18.9,roce:15.2,roe:16.8,netDE:0,fcfYield:3.6,currentRatio:1.1,interestCover:9.4}},
+  airtel:{name:"Bharti Airtel Ltd",ticker:"BHARTIARTL",sector:"Telecom · DTH · Africa Operations",cap:"large",mcap:"₹8.8L Cr",ret1y:0.312,seed:37,
+    dcf:{baseRev:149000,revGrowth:13.0,ebitdaMargin:52.0,taxRate:25,da:28000,capex:42000,nwcPct:0.8,wacc:11.8,tgr:5.0,exitMult:8,netDebt:210000,shares:5600,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.88,crp:1.20,size:0.00,rating:"1.60",equityVal:880000,debtVal:250000,interest:16000,tax:25,tranches:[{name:"NCD FY27",amt:100000,rate:7.8},{name:"ECB",amt:80000,rate:6.2},{name:"Bank Loan",amt:70000,rate:8.5}]},
+    risk:{rawBeta:0.88,de:0.28,taxRate:25,rf:6.80,erp:5.50,alpha:0.50,kd:7.50,we:78,wd:22},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[100616,116547,139144,149862,149000],ebitda:[49800,58600,70200,78000,77500],ebit:[21000,29000,41000,50000,50000],pat:[-8293,2160,6505,7467,9000],debt:[230000,240000,235000,225000,210000],equity:[580000,640000,720000,820000,880000],cash:[16000,18000,20000,22000,24000]},
+    kpis:{evEbitda:13.8,pe:98.2,roce:12.4,roe:5.8,netDE:0.24,fcfYield:1.2,currentRatio:0.6,interestCover:3.1}},
+  lt:{name:"Larsen & Toubro Ltd",ticker:"LT",sector:"Infrastructure · Engineering · Defence",cap:"large",mcap:"₹5.2L Cr",ret1y:0.128,seed:43,
+    dcf:{baseRev:220000,revGrowth:15.0,ebitdaMargin:13.5,taxRate:25,da:3200,capex:5500,nwcPct:1.5,wacc:11.5,tgr:5.0,exitMult:14,netDebt:18000,shares:1400,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.98,crp:1.20,size:0.00,rating:"0.90",equityVal:520000,debtVal:60000,interest:3800,tax:25,tranches:[{name:"Bonds",amt:40000,rate:7.4},{name:"Bank Loans",amt:20000,rate:8.0}]},
+    risk:{rawBeta:0.98,de:0.12,taxRate:25,rf:6.80,erp:5.50,alpha:0.20,kd:7.40,we:90,wd:10},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[135982,155000,180000,200000,220000],ebitda:[16700,18900,22500,26000,29700],ebit:[13500,15700,19300,22800,26400],pat:[10091,11313,13967,15404,17000],debt:[55000,58000,62000,60000,60000],equity:[400000,440000,470000,500000,520000],cash:[22000,24000,26000,28000,30000]},
+    kpis:{evEbitda:18.6,pe:30.7,roce:14.8,roe:14.2,netDE:0.05,fcfYield:2.1,currentRatio:1.32,interestCover:6.9}},
+  asianpaints:{name:"Asian Paints Ltd",ticker:"ASIANPAINT",sector:"Consumer · Paints · Coatings",cap:"large",mcap:"₹2.4L Cr",ret1y:-0.182,seed:51,
+    dcf:{baseRev:35500,revGrowth:8.0,ebitdaMargin:20.5,taxRate:25,da:800,capex:1400,nwcPct:1.2,wacc:12.0,tgr:4.5,exitMult:40,netDebt:-4000,shares:958,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.62,crp:1.20,size:0.00,rating:"0.40",equityVal:240000,debtVal:2000,interest:80,tax:25,tranches:[{name:"Working Capital",amt:2000,rate:6.2}]},
+    risk:{rawBeta:0.62,de:0.01,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:6.20,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[20209,28508,34489,34746,35500],ebitda:[4300,5600,6200,6700,7280],ebit:[3700,4900,5500,5900,6450],pat:[2723,3618,3929,4169,4600],debt:[1800,2000,2200,2100,2000],equity:[176000,210000,230000,238000,240000],cash:[3800,4200,4600,5000,5200]},
+    kpis:{evEbitda:33.2,pe:52.1,roce:34.6,roe:30.2,netDE:-0.02,fcfYield:1.8,currentRatio:1.8,interestCover:80.6}},
+  sunpharma:{name:"Sun Pharmaceutical Industries",ticker:"SUNPHARMA",sector:"Pharmaceuticals · Specialty · Generics",cap:"large",mcap:"₹4.2L Cr",ret1y:0.224,seed:58,
+    dcf:{baseRev:50000,revGrowth:10.0,ebitdaMargin:26.0,taxRate:20,da:2200,capex:3500,nwcPct:1.0,wacc:11.2,tgr:4.5,exitMult:18,netDebt:-12000,shares:2400,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.78,crp:1.20,size:0.00,rating:"0.65",equityVal:420000,debtVal:8000,interest:480,tax:20,tranches:[{name:"FCCB",amt:5000,rate:5.8},{name:"Term Loan",amt:3000,rate:7.5}]},
+    risk:{rawBeta:0.78,de:0.02,taxRate:20,rf:6.80,erp:5.50,alpha:0.20,kd:6.50,we:98,wd:2},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[37095,38634,43000,46500,50000],ebitda:[8800,9400,10800,11900,13000],ebit:[6600,7200,8600,9700,10800],pat:[5149,4711,6753,8169,9200],debt:[7500,7800,8200,8000,8000],equity:[300000,330000,370000,400000,420000],cash:[14000,16000,18000,20000,22000]},
+    kpis:{evEbitda:31.7,pe:45.7,roce:18.4,roe:16.2,netDE:-0.03,fcfYield:2.4,currentRatio:2.1,interestCover:22.6}},
+  tatamotors:{name:"Tata Motors Ltd",ticker:"TATAMOTORS",sector:"Automobiles · JLR · Commercial Vehicles",cap:"large",mcap:"₹3.2L Cr",ret1y:-0.142,seed:63,
+    dcf:{baseRev:440000,revGrowth:6.0,ebitdaMargin:13.0,taxRate:25,da:18000,capex:28000,nwcPct:0.8,wacc:12.5,tgr:4.0,exitMult:6,netDebt:42000,shares:3700,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.35,crp:1.20,size:0.00,rating:"2.10",equityVal:320000,debtVal:140000,interest:9800,tax:25,tranches:[{name:"NCD",amt:60000,rate:8.5},{name:"ECB (JLR)",amt:50000,rate:5.8},{name:"Bank Loan",amt:30000,rate:9.0}]},
+    risk:{rawBeta:1.35,de:0.44,taxRate:25,rf:6.80,erp:5.50,alpha:1.00,kd:8.20,we:70,wd:30},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[249795,278454,342122,437928,440000],ebitda:[24000,29000,38000,55000,57200],ebit:[6000,11000,20000,37000,39200],pat:[-13395,-8429,2963,31807,24000],debt:[155000,148000,145000,142000,140000],equity:[220000,250000,280000,310000,320000],cash:[64000,72000,86000,94000,100000]},
+    kpis:{evEbitda:6.8,pe:13.3,roce:12.8,roe:18.2,netDE:0.13,fcfYield:4.2,currentRatio:0.82,interestCover:4.0}},
+  dhanuka:{name:"Dhanuka Agritech Ltd",ticker:"DHANUKA",sector:"Agro Chemicals · Pesticides · Crop Protection",cap:"mid",mcap:"₹7,200 Cr",ret1y:0.084,seed:71,
+    dcf:{baseRev:1900,revGrowth:14.0,ebitdaMargin:16.5,taxRate:25,da:60,capex:80,nwcPct:2.0,wacc:13.5,tgr:5.0,exitMult:18,netDebt:-280,shares:47,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.72,crp:1.20,size:1.50,rating:"0.65",equityVal:7200,debtVal:100,interest:6,tax:25,tranches:[{name:"Working Capital",amt:100,rate:7.0}]},
+    risk:{rawBeta:0.72,de:0.01,taxRate:25,rf:6.80,erp:5.50,alpha:1.50,kd:7.00,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[1307,1524,1815,1862,1900],ebitda:[196,228,272,294,314],ebit:[182,212,256,278,295],pat:[145,168,202,220,238],debt:[80,90,100,100,100],equity:[4200,4800,5400,6200,7200],cash:[320,380,420,460,500]},
+    kpis:{evEbitda:22.4,pe:30.3,roce:24.8,roe:18.6,netDE:-0.04,fcfYield:2.8,currentRatio:3.2,interestCover:49}},
+  coforge:{name:"Coforge Ltd",ticker:"COFORGE",sector:"IT Services · Mid-cap · BFS & Travel",cap:"mid",mcap:"₹42,000 Cr",ret1y:0.186,seed:83,
+    dcf:{baseRev:9800,revGrowth:18.0,ebitdaMargin:18.5,taxRate:25,da:280,capex:420,nwcPct:0.8,wacc:12.0,tgr:5.0,exitMult:22,netDebt:-1200,shares:62,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.92,crp:1.20,size:0.80,rating:"0.90",equityVal:42000,debtVal:1800,interest:110,tax:25,tranches:[{name:"Term Loan",amt:1800,rate:7.8}]},
+    risk:{rawBeta:0.92,de:0.04,taxRate:25,rf:6.80,erp:5.50,alpha:0.80,kd:7.80,we:96,wd:4},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[5230,6334,7554,8638,9800],ebitda:[860,1060,1320,1580,1813],ebit:[740,930,1190,1450,1680],pat:[510,640,780,920,1060],debt:[1600,1700,1800,1800,1800],equity:[22000,28000,34000,38000,42000],cash:[1800,2000,2200,2500,2800]},
+    kpis:{evEbitda:23.2,pe:39.6,roce:22.4,roe:18.8,netDE:-0.03,fcfYield:2.2,currentRatio:2.0,interestCover:15.3}},
+  dixon:{name:"Dixon Technologies Ltd",ticker:"DIXON",sector:"Electronics Manufacturing · EMS",cap:"mid",mcap:"₹52,000 Cr",ret1y:0.264,seed:89,
+    dcf:{baseRev:19000,revGrowth:28.0,ebitdaMargin:5.5,taxRate:25,da:280,capex:480,nwcPct:0.5,wacc:13.0,tgr:5.5,exitMult:30,netDebt:-600,shares:118,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.18,crp:1.20,size:0.80,rating:"1.20",equityVal:52000,debtVal:3500,interest:220,tax:25,tranches:[{name:"Working Capital",amt:2000,rate:7.8},{name:"Term Loan",amt:1500,rate:8.2}]},
+    risk:{rawBeta:1.18,de:0.07,taxRate:25,rf:6.80,erp:5.50,alpha:0.80,kd:8.00,we:94,wd:6},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[4442,8054,11455,17690,19000],ebitda:[218,358,542,884,1045],ebit:[175,302,468,798,954],pat:[124,215,312,488,580],debt:[2800,3000,3200,3400,3500],equity:[18000,26000,36000,46000,52000],cash:[900,1100,1400,1700,2000]},
+    kpis:{evEbitda:49.8,pe:89.7,roce:24.2,roe:20.6,netDE:0.03,fcfYield:1.0,currentRatio:1.2,interestCover:4.3}},
+  archies:{name:"Archies Ltd",ticker:"ARCHIES",sector:"Gifting · Stationery · Lifestyle Retail",cap:"small",mcap:"₹280 Cr",ret1y:0.062,seed:79,
+    dcf:{baseRev:280,revGrowth:10.0,ebitdaMargin:12.0,taxRate:25,da:14,capex:18,nwcPct:2.5,wacc:15.0,tgr:4.5,exitMult:10,netDebt:-40,shares:21,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.65,crp:1.20,size:3.00,rating:"2.10",equityVal:280,debtVal:25,interest:2,tax:25,tranches:[{name:"Working Capital",amt:25,rate:10.5}]},
+    risk:{rawBeta:0.65,de:0.09,taxRate:25,rf:6.80,erp:5.50,alpha:3.00,kd:10.50,we:92,wd:8},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[148,198,242,264,280],ebitda:[14,22,28,30,34],ebit:[8,14,20,21,23],pat:[5,10,14,16,18],debt:[22,24,26,26,25],equity:[140,160,185,220,280],cash:[32,38,42,46,50]},
+    kpis:{evEbitda:8.0,pe:15.6,roce:12.4,roe:8.8,netDE:-0.14,fcfYield:3.6,currentRatio:1.8,interestCover:11.5}},
+
+  /* ═══════════════ GLOBAL INVESTMENT BANKING & FINANCIALS ═══════════════ */
+  goldman:{name:"Goldman Sachs Group Inc",ticker:"GS",sector:"Investment Banking · Global Markets · Asset Mgmt",cap:"large",mcap:"₹15.2L Cr",ret1y:0.385,seed:97,
+    dcf:{baseRev:440000,revGrowth:8.0,ebitdaMargin:40.0,taxRate:22,da:3500,capex:4200,nwcPct:1.0,wacc:11.5,tgr:4.0,exitMult:12,netDebt:0,shares:31,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.35,crp:1.20,size:0.00,rating:"1.60",equityVal:1520000,debtVal:0,interest:0,tax:22,tranches:[]},
+    risk:{rawBeta:1.35,de:2.50,taxRate:22,rf:6.80,erp:5.50,alpha:0.80,kd:6.50,we:100,wd:0},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[365000,490000,398000,382000,440000],ebitda:[140000,225000,135000,120000,175000],ebit:[130000,215000,125000,110000,165000],pat:[76000,169000,92000,67000,117000],debt:[0,0,0,0,0],equity:[780000,890000,920000,960000,1020000],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:8.2,pe:13.0,roce:14.5,roe:12.4,netDE:0,fcfYield:5.8,currentRatio:1.1,interestCover:5.2}},
+  jpmorgan:{name:"JP Morgan Chase & Co",ticker:"JPM",sector:"Universal Banking · IB · Asset Mgmt · Consumer",cap:"large",mcap:"₹54L Cr",ret1y:0.422,seed:101,
+    dcf:{baseRev:1500000,revGrowth:9.0,ebitdaMargin:45.0,taxRate:22,da:12000,capex:15000,nwcPct:0.5,wacc:11.0,tgr:4.5,exitMult:12,netDebt:0,shares:280,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.15,crp:1.20,size:0.00,rating:"0.90",equityVal:5400000,debtVal:0,interest:0,tax:22,tranches:[]},
+    risk:{rawBeta:1.15,de:2.20,taxRate:22,rf:6.80,erp:5.50,alpha:0.30,kd:6.20,we:100,wd:0},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[990000,1060000,1140000,1380000,1500000],ebitda:[420000,570000,495000,650000,720000],ebit:[400000,545000,470000,620000,690000],pat:[242000,400000,310000,415000,480000],debt:[0,0,0,0,0],equity:[2400000,2750000,2920000,3180000,3400000],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:7.5,pe:12.6,roce:15.2,roe:14.8,netDE:0,fcfYield:6.2,currentRatio:1.05,interestCover:6.8}},
+  morganstanley:{name:"Morgan Stanley",ticker:"MS",sector:"Investment Banking · Wealth Management · Trading",cap:"large",mcap:"₹17.5L Cr",ret1y:0.368,seed:103,
+    dcf:{baseRev:515000,revGrowth:8.5,ebitdaMargin:36.0,taxRate:22,da:3800,capex:4500,nwcPct:0.8,wacc:11.8,tgr:4.0,exitMult:13,netDebt:0,shares:160,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.28,crp:1.20,size:0.00,rating:"1.60",equityVal:1750000,debtVal:0,interest:0,tax:22,tranches:[]},
+    risk:{rawBeta:1.28,de:2.40,taxRate:22,rf:6.80,erp:5.50,alpha:0.60,kd:6.40,we:100,wd:0},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[400000,490000,450000,460000,515000],ebitda:[140000,215000,170000,160000,205000],ebit:[130000,205000,160000,150000,195000],pat:[89000,125000,95000,82000,118000],debt:[0,0,0,0,0],equity:[830000,920000,950000,980000,1020000],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:8.6,pe:14.8,roce:13.8,roe:11.6,netDE:0,fcfYield:4.8,currentRatio:1.08,interestCover:5.5}},
+  bankofamerica:{name:"Bank of America Corp",ticker:"BAC",sector:"Universal Banking · Consumer · Global Markets",cap:"large",mcap:"₹30L Cr",ret1y:0.286,seed:107,
+    dcf:{baseRev:840000,revGrowth:7.0,ebitdaMargin:42.0,taxRate:22,da:6500,capex:8000,nwcPct:0.4,wacc:11.2,tgr:4.0,exitMult:11,netDebt:0,shares:760,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.20,crp:1.20,size:0.00,rating:"1.20",equityVal:3000000,debtVal:0,interest:0,tax:22,tranches:[]},
+    risk:{rawBeta:1.20,de:2.35,taxRate:22,rf:6.80,erp:5.50,alpha:0.30,kd:6.30,we:100,wd:0},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[725000,775000,790000,810000,840000],ebitda:[250000,340000,320000,295000,350000],ebit:[240000,325000,305000,280000,335000],pat:[148000,255000,230000,205000,245000],debt:[0,0,0,0,0],equity:[2650000,2810000,2850000,2920000,2980000],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:8.8,pe:12.2,roce:12.4,roe:10.8,netDE:0,fcfYield:5.4,currentRatio:1.03,interestCover:5.0}},
+  blackstone:{name:"Blackstone Inc",ticker:"BX",sector:"Alt Asset Management · PE · Real Estate · Credit",cap:"large",mcap:"₹17L Cr",ret1y:0.325,seed:109,
+    dcf:{baseRev:91000,revGrowth:18.0,ebitdaMargin:48.0,taxRate:22,da:800,capex:1200,nwcPct:1.5,wacc:12.8,tgr:5.0,exitMult:22,netDebt:-18000,shares:120,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.45,crp:1.20,size:0.00,rating:"1.60",equityVal:1700000,debtVal:75000,interest:4500,tax:22,tranches:[{name:"Sr Notes 2032",amt:45000,rate:6.0},{name:"Sr Notes 2050",amt:30000,rate:6.5}]},
+    risk:{rawBeta:1.45,de:0.04,taxRate:22,rf:6.80,erp:5.50,alpha:1.00,kd:6.20,we:96,wd:4},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[52000,188000,75000,68000,91000],ebitda:[22000,108000,30000,22000,44000],ebit:[21000,106000,29000,21000,43000],pat:[14000,74000,18000,14000,28000],debt:[65000,70000,72000,75000,75000],equity:[180000,310000,285000,290000,310000],cash:[18000,28000,22000,20000,24000]},
+    kpis:{evEbitda:40.8,pe:60.7,roce:20.2,roe:18.6,netDE:-0.09,fcfYield:2.2,currentRatio:2.2,interestCover:9.6}},
+  kkr:{name:"KKR & Co Inc",ticker:"KKR",sector:"Private Equity · Credit · Infrastructure · Insurance",cap:"large",mcap:"₹9.1L Cr",ret1y:0.412,seed:113,
+    dcf:{baseRev:174000,revGrowth:14.0,ebitdaMargin:38.0,taxRate:22,da:1500,capex:2000,nwcPct:1.2,wacc:12.5,tgr:5.0,exitMult:20,netDebt:15000,shares:89,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.52,crp:1.20,size:0.00,rating:"2.10",equityVal:910000,debtVal:90000,interest:6200,tax:22,tranches:[{name:"Sr Notes 2030",amt:50000,rate:6.8},{name:"Sub Notes",amt:40000,rate:7.2}]},
+    risk:{rawBeta:1.52,de:0.10,taxRate:22,rf:6.80,erp:5.50,alpha:1.20,kd:6.90,we:91,wd:9},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[46000,165000,42000,102000,174000],ebitda:[17000,72000,14000,38000,66000],ebit:[16500,70500,13500,37000,64000],pat:[6500,40000,8000,18000,42000],debt:[68000,72000,78000,85000,90000],equity:[240000,340000,315000,340000,380000],cash:[42000,55000,48000,62000,75000]},
+    kpis:{evEbitda:15.2,pe:21.7,roce:16.4,roe:11.8,netDE:0.04,fcfYield:3.6,currentRatio:1.45,interestCover:10.3}},
+  apollo:{name:"Apollo Global Management",ticker:"APO",sector:"Alt Asset Management · Credit · Athene Insurance",cap:"large",mcap:"₹7.9L Cr",ret1y:0.362,seed:127,
+    dcf:{baseRev:265000,revGrowth:12.0,ebitdaMargin:28.0,taxRate:22,da:2200,capex:2800,nwcPct:1.0,wacc:12.2,tgr:5.0,exitMult:16,netDebt:42000,shares:57,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.48,crp:1.20,size:0.00,rating:"1.60",equityVal:790000,debtVal:110000,interest:7200,tax:22,tranches:[{name:"Sr Notes 2033",amt:60000,rate:6.5},{name:"Sub Notes",amt:50000,rate:6.9}]},
+    risk:{rawBeta:1.48,de:0.14,taxRate:22,rf:6.80,erp:5.50,alpha:1.00,kd:6.60,we:88,wd:12},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[72000,285000,180000,220000,265000],ebitda:[22000,92000,48000,62000,74000],ebit:[21000,90000,47000,60500,72000],pat:[12000,64000,14000,44000,55000],debt:[85000,92000,100000,105000,110000],equity:[140000,180000,195000,230000,270000],cash:[52000,68000,58000,62000,68000]},
+    kpis:{evEbitda:11.8,pe:14.4,roce:17.2,roe:22.4,netDE:0.16,fcfYield:4.2,currentRatio:1.25,interestCover:10.0}},
+
+  /* ═══════════════ GLOBAL CONSULTING ═══════════════ */
+  mckinsey:{name:"McKinsey & Company (Private)",ticker:"MCKINSEY",sector:"Strategy Consulting · Digital · M&A Advisory",cap:"large",mcap:"Private · ~₹2.2L Cr Est",ret1y:0.08,seed:131,
+    dcf:{baseRev:133000,revGrowth:9.0,ebitdaMargin:28.0,taxRate:22,da:1200,capex:1800,nwcPct:1.5,wacc:12.0,tgr:4.0,exitMult:18,netDebt:-8000,shares:100,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.85,crp:1.20,size:0.50,rating:"0.90",equityVal:220000,debtVal:5000,interest:320,tax:22,tranches:[{name:"Revolver",amt:5000,rate:6.4}]},
+    risk:{rawBeta:0.85,de:0.02,taxRate:22,rf:6.80,erp:5.50,alpha:0.50,kd:6.40,we:98,wd:2},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[85000,105000,124000,130000,133000],ebitda:[22000,29000,35000,36000,37200],ebit:[20800,27800,33700,34700,35900],pat:[16000,21500,26500,27000,28000],debt:[4500,4800,5000,5000,5000],equity:[140000,165000,195000,210000,220000],cash:[10000,12000,13000,12500,13000]},
+    kpis:{evEbitda:16.2,pe:24.5,roce:24.6,roe:13.2,netDE:-0.04,fcfYield:3.8,currentRatio:2.4,interestCover:112}},
+  bcg:{name:"Boston Consulting Group (Private)",ticker:"BCG",sector:"Strategy Consulting · Digital BCG · Gamma",cap:"large",mcap:"Private · ~₹1.6L Cr Est",ret1y:0.095,seed:137,
+    dcf:{baseRev:102000,revGrowth:11.0,ebitdaMargin:26.0,taxRate:22,da:900,capex:1400,nwcPct:1.4,wacc:12.2,tgr:4.0,exitMult:17,netDebt:-5000,shares:80,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.82,crp:1.20,size:0.50,rating:"0.90",equityVal:160000,debtVal:3000,interest:195,tax:22,tranches:[{name:"Revolver",amt:3000,rate:6.5}]},
+    risk:{rawBeta:0.82,de:0.02,taxRate:22,rf:6.80,erp:5.50,alpha:0.50,kd:6.50,we:98,wd:2},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[64000,82000,95000,98000,102000],ebitda:[15500,21000,24500,25200,26500],ebit:[14700,20100,23600,24300,25600],pat:[11400,15500,18500,18800,19800],debt:[2800,3000,3000,3000,3000],equity:[105000,125000,145000,155000,160000],cash:[6500,7800,8200,7800,8000]},
+    kpis:{evEbitda:15.8,pe:23.1,roce:23.8,roe:12.8,netDE:-0.03,fcfYield:4.0,currentRatio:2.3,interestCover:131}},
+  bain:{name:"Bain & Company (Private)",ticker:"BAIN",sector:"Strategy Consulting · PE Advisory · Due Diligence",cap:"large",mcap:"Private · ~₹80,000 Cr Est",ret1y:0.075,seed:139,
+    dcf:{baseRev:50000,revGrowth:10.0,ebitdaMargin:27.0,taxRate:22,da:450,capex:650,nwcPct:1.3,wacc:12.5,tgr:4.0,exitMult:17,netDebt:-3000,shares:50,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.80,crp:1.20,size:0.80,rating:"0.90",equityVal:80000,debtVal:1500,interest:100,tax:22,tranches:[{name:"Revolver",amt:1500,rate:6.7}]},
+    risk:{rawBeta:0.80,de:0.02,taxRate:22,rf:6.80,erp:5.50,alpha:0.80,kd:6.70,we:98,wd:2},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[31000,40000,46000,48000,50000],ebitda:[7500,10500,12000,12500,13500],ebit:[7100,10100,11600,12100,13050],pat:[5500,7800,9000,9200,10100],debt:[1400,1500,1500,1500,1500],equity:[52000,63000,72000,76000,80000],cash:[3200,3800,4000,4200,4500]},
+    kpis:{evEbitda:14.4,pe:21.8,roce:22.8,roe:12.6,netDE:-0.04,fcfYield:4.2,currentRatio:2.1,interestCover:131}},
+  accenture:{name:"Accenture PLC",ticker:"ACN",sector:"Tech Consulting · Outsourcing · Managed Services",cap:"large",mcap:"₹18.3L Cr",ret1y:0.082,seed:149,
+    dcf:{baseRev:539000,revGrowth:8.5,ebitdaMargin:18.0,taxRate:24,da:11000,capex:8500,nwcPct:0.8,wacc:11.0,tgr:4.5,exitMult:18,netDebt:-22000,shares:62,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.05,crp:1.20,size:0.00,rating:"0.40",equityVal:1830000,debtVal:5000,interest:220,tax:24,tranches:[{name:"Term Loan",amt:5000,rate:4.4}]},
+    risk:{rawBeta:1.05,de:0.003,taxRate:24,rf:6.80,erp:5.50,alpha:0.00,kd:4.40,we:99,wd:1},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[370000,440000,518000,528000,539000],ebitda:[60000,74000,95000,96000,97000],ebit:[52000,65000,84000,85000,86000],pat:[43000,51500,67800,69000,71000],debt:[4000,4500,4800,5000,5000],equity:[1280000,1420000,1580000,1720000,1830000],cash:[24000,26000,28000,30000,32000]},
+    kpis:{evEbitda:18.8,pe:25.8,roce:26.2,roe:25.4,netDE:-0.01,fcfYield:4.5,currentRatio:1.4,interestCover:391}},
+
+  /* ═══════════════ BIG 4 (Private Global Networks) ═══════════════ */
+  deloitte:{name:"Deloitte Touche Tohmatsu",ticker:"DELOITTE",sector:"Audit · Consulting · Tax · Financial Advisory",cap:"large",mcap:"Private · ~₹5L Cr Rev",ret1y:0.09,seed:151,
+    dcf:{baseRev:556000,revGrowth:8.0,ebitdaMargin:16.0,taxRate:25,da:3800,capex:5200,nwcPct:1.0,wacc:11.8,tgr:4.0,exitMult:14,netDebt:-15000,shares:500,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.88,crp:1.20,size:0.30,rating:"0.90",equityVal:320000,debtVal:12000,interest:780,tax:25,tranches:[{name:"Revolver",amt:8000,rate:6.5},{name:"Term Loan",amt:4000,rate:6.8}]},
+    risk:{rawBeta:0.88,de:0.04,taxRate:25,rf:6.80,erp:5.50,alpha:0.30,kd:6.60,we:96,wd:4},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[395000,430000,497000,530000,556000],ebitda:[62000,70000,81000,86500,89000],ebit:[58200,66200,77200,82700,85200],pat:[42800,48600,56800,61000,62800],debt:[10000,11000,11500,12000,12000],equity:[245000,268000,290000,305000,320000],cash:[22000,25000,26500,27000,27000]},
+    kpis:{evEbitda:12.4,pe:18.5,roce:22.4,roe:19.8,netDE:-0.05,fcfYield:5.2,currentRatio:1.8,interestCover:109}},
+  ey:{name:"Ernst & Young Global",ticker:"EY",sector:"Assurance · Consulting · Tax · Strategy & Transactions",cap:"large",mcap:"Private · ~₹3.5L Cr Rev",ret1y:0.075,seed:157,
+    dcf:{baseRev:423000,revGrowth:7.5,ebitdaMargin:15.5,taxRate:25,da:2900,capex:3800,nwcPct:1.0,wacc:12.0,tgr:4.0,exitMult:13,netDebt:-10000,shares:400,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.87,crp:1.20,size:0.30,rating:"0.90",equityVal:240000,debtVal:9000,interest:590,tax:25,tranches:[{name:"Revolver",amt:6000,rate:6.5},{name:"Term Loan",amt:3000,rate:6.8}]},
+    risk:{rawBeta:0.87,de:0.04,taxRate:25,rf:6.80,erp:5.50,alpha:0.30,kd:6.60,we:96,wd:4},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[310000,340000,380000,400000,423000],ebitda:[46500,51000,57000,60000,65500],ebit:[43600,48100,53700,56500,62600],pat:[32200,35500,39800,41800,46000],debt:[7500,8000,8500,9000,9000],equity:[185000,200000,215000,225000,240000],cash:[16000,18000,19000,19500,19000]},
+    kpis:{evEbitda:11.8,pe:17.2,roce:21.6,roe:19.2,netDE:-0.04,fcfYield:5.4,currentRatio:1.75,interestCover:106}},
+  pwc:{name:"PricewaterhouseCoopers Global",ticker:"PWC",sector:"Assurance · Consulting · Tax · Deals Advisory",cap:"large",mcap:"Private · ~₹4L Cr Rev",ret1y:0.062,seed:163,
+    dcf:{baseRev:456000,revGrowth:6.5,ebitdaMargin:16.2,taxRate:25,da:3200,capex:4200,nwcPct:1.0,wacc:11.8,tgr:4.0,exitMult:13,netDebt:-12000,shares:450,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.86,crp:1.20,size:0.30,rating:"0.90",equityVal:260000,debtVal:10000,interest:660,tax:25,tranches:[{name:"Revolver",amt:7000,rate:6.5},{name:"Term Loan",amt:3000,rate:6.9}]},
+    risk:{rawBeta:0.86,de:0.04,taxRate:25,rf:6.80,erp:5.50,alpha:0.30,kd:6.60,we:96,wd:4},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[350000,380000,410000,440000,456000],ebitda:[52500,57000,62000,68000,74000],ebit:[49300,53800,58800,64800,70800],pat:[36400,39700,43500,48000,52500],debt:[8500,9000,9500,10000,10000],equity:[200000,215000,235000,250000,260000],cash:[17000,19000,20500,21500,22000]},
+    kpis:{evEbitda:12.1,pe:17.8,roce:21.8,roe:20.2,netDE:-0.05,fcfYield:5.2,currentRatio:1.7,interestCover:107}},
+  kpmg:{name:"KPMG International",ticker:"KPMG",sector:"Audit · Advisory · Tax · Deal Advisory",cap:"large",mcap:"Private · ~₹2.8L Cr Rev",ret1y:0.058,seed:167,
+    dcf:{baseRev:315000,revGrowth:6.5,ebitdaMargin:15.0,taxRate:25,da:2200,capex:2900,nwcPct:1.0,wacc:12.0,tgr:4.0,exitMult:13,netDebt:-7000,shares:300,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.87,crp:1.20,size:0.50,rating:"0.90",equityVal:180000,debtVal:7000,interest:460,tax:25,tranches:[{name:"Revolver",amt:5000,rate:6.5},{name:"Term Loan",amt:2000,rate:6.9}]},
+    risk:{rawBeta:0.87,de:0.04,taxRate:25,rf:6.80,erp:5.50,alpha:0.50,kd:6.60,we:96,wd:4},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[240000,265000,285000,300000,315000],ebitda:[34000,38000,42000,45000,47500],ebit:[31800,35800,39800,42800,45300],pat:[23500,26500,29500,31700,33500],debt:[6000,6500,7000,7000,7000],equity:[138000,148000,160000,170000,180000],cash:[12500,13500,14000,14500,14000]},
+    kpis:{evEbitda:11.8,pe:17.4,roce:21.2,roe:19.6,netDE:-0.04,fcfYield:5.2,currentRatio:1.7,interestCover:98}},
+
+  /* ═══════════════ GLOBAL TECH (Mag 6) ═══════════════ */
+  apple:{name:"Apple Inc",ticker:"AAPL",sector:"Consumer Electronics · Services · Wearables",cap:"large",mcap:"₹290L Cr",ret1y:0.182,seed:173,
+    dcf:{baseRev:3250000,revGrowth:5.5,ebitdaMargin:33.0,taxRate:18,da:95000,capex:85000,nwcPct:0.5,wacc:10.5,tgr:4.0,exitMult:18,netDebt:290000,shares:1510,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.22,crp:1.20,size:0.00,rating:"0.65",equityVal:29000000,debtVal:830000,interest:32000,tax:18,tranches:[{name:"Sr Notes 2030",amt:350000,rate:3.5},{name:"Sr Notes 2045",amt:280000,rate:4.0},{name:"Sr Notes 2060",amt:200000,rate:4.5}]},
+    risk:{rawBeta:1.22,de:0.03,taxRate:18,rf:6.80,erp:5.50,alpha:0.00,kd:3.85,we:97,wd:3},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[2940000,3280000,3180000,3240000,3250000],ebitda:[1020000,1160000,1100000,1080000,1073000],ebit:[960000,1090000,1030000,1000000,993000],pat:[790000,880000,820000,790000,785000],debt:[940000,900000,860000,840000,830000],equity:[5200000,5000000,5500000,5700000,5750000],cash:[540000,510000,540000,540000,540000]},
+    kpis:{evEbitda:27.2,pe:36.9,roce:52.4,roe:138.0,netDE:0.05,fcfYield:3.0,currentRatio:0.99,interestCover:31}},
+  microsoft:{name:"Microsoft Corp",ticker:"MSFT",sector:"Cloud (Azure) · Software · AI · Gaming · LinkedIn",cap:"large",mcap:"₹257L Cr",ret1y:0.122,seed:179,
+    dcf:{baseRev:2030000,revGrowth:14.0,ebitdaMargin:50.0,taxRate:18,da:150000,capex:450000,nwcPct:0.8,wacc:10.2,tgr:4.5,exitMult:22,netDebt:-250000,shares:740,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.95,crp:1.20,size:0.00,rating:"0.40",equityVal:25700000,debtVal:475000,interest:15000,tax:18,tranches:[{name:"Sr Notes 2033",amt:200000,rate:3.2},{name:"Sr Notes 2050",amt:180000,rate:3.8},{name:"Sr Notes 2062",amt:95000,rate:4.2}]},
+    risk:{rawBeta:0.95,de:0.02,taxRate:18,rf:6.80,erp:5.50,alpha:0.00,kd:3.50,we:98,wd:2},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[1390000,1630000,1755000,1870000,2030000],ebitda:[650000,780000,870000,920000,1015000],ebit:[580000,700000,790000,835000,920000],pat:[510000,620000,705000,735000,810000],debt:[470000,480000,480000,475000,475000],equity:[1400000,1690000,2060000,2420000,2700000],cash:[700000,770000,800000,750000,725000]},
+    kpis:{evEbitda:25.2,pe:31.7,roce:22.4,roe:33.8,netDE:-0.09,fcfYield:2.8,currentRatio:1.27,interestCover:61}},
+  alphabet:{name:"Alphabet Inc (Google)",ticker:"GOOGL",sector:"Search · Advertising · Cloud · YouTube · AI (DeepMind)",cap:"large",mcap:"₹191L Cr",ret1y:0.318,seed:181,
+    dcf:{baseRev:2915000,revGrowth:12.0,ebitdaMargin:40.0,taxRate:18,da:145000,capex:420000,nwcPct:0.6,wacc:10.8,tgr:4.5,exitMult:16,netDebt:-780000,shares:1230,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.08,crp:1.20,size:0.00,rating:"0.40",equityVal:19100000,debtVal:120000,interest:3500,tax:18,tranches:[{name:"Sr Notes 2030",amt:60000,rate:2.8},{name:"Sr Notes 2050",amt:60000,rate:3.4}]},
+    risk:{rawBeta:1.08,de:0.006,taxRate:18,rf:6.80,erp:5.50,alpha:0.00,kd:3.10,we:99,wd:1},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[1510000,2140000,2350000,2560000,2915000],ebitda:[500000,920000,870000,960000,1170000],ebit:[415000,810000,760000,840000,1050000],pat:[330000,640000,500000,580000,820000],debt:[115000,120000,125000,125000,120000],equity:[1820000,2150000,2100000,2400000,2900000],cash:[1050000,1170000,1000000,910000,900000]},
+    kpis:{evEbitda:16.4,pe:23.3,roce:30.8,roe:28.2,netDE:-0.27,fcfYield:3.4,currentRatio:2.1,interestCover:300}},
+  amazon:{name:"Amazon.com Inc",ticker:"AMZN",sector:"E-commerce · AWS Cloud · Advertising · Logistics · Prime",cap:"large",mcap:"₹191L Cr",ret1y:0.278,seed:191,
+    dcf:{baseRev:5300000,revGrowth:11.0,ebitdaMargin:18.5,taxRate:22,da:435000,capex:675000,nwcPct:0.5,wacc:11.2,tgr:4.5,exitMult:14,netDebt:280000,shares:1060,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.18,crp:1.20,size:0.00,rating:"0.90",equityVal:19100000,debtVal:565000,interest:22000,tax:22,tranches:[{name:"Sr Notes 2032",amt:280000,rate:3.8},{name:"Sr Notes 2052",amt:180000,rate:4.3},{name:"Term Loans",amt:105000,rate:4.1}]},
+    risk:{rawBeta:1.18,de:0.03,taxRate:22,rf:6.80,erp:5.50,alpha:0.00,kd:3.95,we:97,wd:3},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[3200000,3880000,4280000,4770000,5300000],ebitda:[410000,590000,620000,840000,980000],ebit:[190000,200000,100000,310000,575000],pat:[175000,265000,-22000,250000,490000],debt:[420000,500000,550000,570000,565000],equity:[770000,1120000,1340000,1770000,2290000],cash:[710000,800000,590000,740000,820000]},
+    kpis:{evEbitda:20.2,pe:39.0,roce:14.5,roe:21.4,netDE:0.12,fcfYield:1.9,currentRatio:1.05,interestCover:26.1}},
+  nvidia:{name:"NVIDIA Corp",ticker:"NVDA",sector:"Semiconductors · AI Accelerators · Data Center · Gaming",cap:"large",mcap:"₹274L Cr",ret1y:0.824,seed:193,
+    dcf:{baseRev:1080000,revGrowth:55.0,ebitdaMargin:63.0,taxRate:15,da:25000,capex:48000,nwcPct:1.5,wacc:12.5,tgr:5.5,exitMult:35,netDebt:-285000,shares:2450,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.72,crp:1.20,size:0.00,rating:"0.40",equityVal:27400000,debtVal:85000,interest:2800,tax:15,tranches:[{name:"Sr Notes 2030",amt:45000,rate:3.2},{name:"Sr Notes 2050",amt:40000,rate:3.7}]},
+    risk:{rawBeta:1.72,de:0.003,taxRate:15,rf:6.80,erp:5.50,alpha:0.00,kd:3.30,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25"],revenue:[140000,220000,225000,540000,1080000],ebitda:[44000,87000,65000,300000,680000],ebit:[35000,75000,50000,280000,660000],pat:[36000,80000,38000,245000,580000],debt:[95000,88000,85000,85000,85000],equity:[142000,220000,185000,365000,640000],cash:[95000,180000,110000,250000,320000]},
+    kpis:{evEbitda:40.2,pe:47.2,roce:92.4,roe:90.6,netDE:-0.45,fcfYield:2.2,currentRatio:4.2,interestCover:236}},
+  meta:{name:"Meta Platforms Inc",ticker:"META",sector:"Social Media (FB/IG/WA) · Advertising · Reality Labs · AI",cap:"large",mcap:"₹125L Cr",ret1y:0.482,seed:197,
+    dcf:{baseRev:1370000,revGrowth:20.0,ebitdaMargin:48.0,taxRate:18,da:95000,capex:320000,nwcPct:0.5,wacc:11.5,tgr:4.5,exitMult:15,netDebt:-180000,shares:252,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.32,crp:1.20,size:0.00,rating:"0.65",equityVal:12500000,debtVal:150000,interest:5400,tax:18,tranches:[{name:"Sr Notes 2032",amt:75000,rate:3.5},{name:"Sr Notes 2052",amt:75000,rate:4.2}]},
+    risk:{rawBeta:1.32,de:0.012,taxRate:18,rf:6.80,erp:5.50,alpha:0.00,kd:3.60,we:99,wd:1},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[720000,985000,970000,1130000,1370000],ebitda:[345000,480000,390000,510000,660000],ebit:[280000,410000,290000,430000,590000],pat:[240000,330000,190000,330000,500000],debt:[0,0,80000,155000,150000],equity:[1050000,1250000,1150000,1400000,1820000],cash:[510000,420000,340000,340000,430000]},
+    kpis:{evEbitda:19.2,pe:25.0,roce:30.2,roe:27.6,netDE:-0.14,fcfYield:3.6,currentRatio:2.5,interestCover:109}},
+
+  /* ═══════════════ INDIAN LEADERS ═══════════════ */
+  hul:{name:"Hindustan Unilever Ltd",ticker:"HINDUNILVR",sector:"FMCG · Home & Personal Care · Foods & Refreshment",cap:"large",mcap:"₹5.8L Cr",ret1y:-0.048,seed:199,
+    dcf:{baseRev:63000,revGrowth:7.0,ebitdaMargin:24.0,taxRate:25,da:1200,capex:1500,nwcPct:0.8,wacc:11.5,tgr:5.0,exitMult:30,netDebt:-5500,shares:235,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.58,crp:1.20,size:0.00,rating:"0.40",equityVal:580000,debtVal:1500,interest:90,tax:25,tranches:[{name:"Working Capital",amt:1500,rate:6.0}]},
+    risk:{rawBeta:0.58,de:0.003,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:6.00,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[47028,52446,60580,61896,63000],ebitda:[11900,13200,14500,14800,15120],ebit:[10950,12200,13400,13650,13920],pat:[8118,8892,10120,10277,10500],debt:[1200,1400,1500,1500,1500],equity:[47600,48200,49500,51000,52000],cash:[6500,6800,7000,6800,7000]},
+    kpis:{evEbitda:38.2,pe:55.2,roce:102.4,roe:20.2,netDE:-0.11,fcfYield:1.6,currentRatio:1.35,interestCover:155}},
+  itc:{name:"ITC Ltd",ticker:"ITC",sector:"Cigarettes · FMCG · Hotels · Paperboards · Agri",cap:"large",mcap:"₹5.6L Cr",ret1y:0.182,seed:211,
+    dcf:{baseRev:72000,revGrowth:8.0,ebitdaMargin:37.0,taxRate:25,da:1800,capex:2500,nwcPct:0.6,wacc:11.8,tgr:5.0,exitMult:20,netDebt:-40000,shares:1250,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.62,crp:1.20,size:0.00,rating:"0.40",equityVal:560000,debtVal:2500,interest:150,tax:25,tranches:[{name:"Working Capital",amt:2500,rate:6.0}]},
+    risk:{rawBeta:0.62,de:0.005,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:6.00,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[53155,60645,71259,71510,72000],ebitda:[19800,22800,26500,27200,26640],ebit:[18200,21000,24500,25100,24600],pat:[13032,15058,18753,20458,21000],debt:[2000,2200,2400,2500,2500],equity:[58700,62500,68200,72000,76000],cash:[40000,42000,43000,42000,42500]},
+    kpis:{evEbitda:19.6,pe:26.7,roce:34.8,roe:28.4,netDE:-0.52,fcfYield:3.8,currentRatio:2.4,interestCover:164}},
+  maruti:{name:"Maruti Suzuki India Ltd",ticker:"MARUTI",sector:"Automobiles · Passenger Vehicles · Exports",cap:"large",mcap:"₹3.8L Cr",ret1y:0.082,seed:223,
+    dcf:{baseRev:145000,revGrowth:12.0,ebitdaMargin:12.5,taxRate:25,da:3500,capex:5800,nwcPct:0.8,wacc:11.8,tgr:4.5,exitMult:18,netDebt:-48000,shares:31,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.95,crp:1.20,size:0.00,rating:"0.40",equityVal:380000,debtVal:3200,interest:190,tax:25,tranches:[{name:"Working Capital",amt:2000,rate:6.0},{name:"Term Loan",amt:1200,rate:7.0}]},
+    risk:{rawBeta:0.95,de:0.008,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:6.40,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[70332,88330,117571,141858,145000],ebitda:[7200,7500,12400,17700,18125],ebit:[3800,4200,8800,13900,14300],pat:[4389,3880,8049,13209,14000],debt:[2800,3000,3200,3200,3200],equity:[57800,62000,68500,78000,86000],cash:[42000,44000,46000,48000,51200]},
+    kpis:{evEbitda:18.2,pe:27.1,roce:16.8,roe:17.4,netDE:-0.52,fcfYield:2.4,currentRatio:0.85,interestCover:75.3}},
+  adanient:{name:"Adani Enterprises Ltd",ticker:"ADANIENT",sector:"Infrastructure · Mining · Airports · Green Energy",cap:"large",mcap:"₹3.2L Cr",ret1y:0.152,seed:227,
+    dcf:{baseRev:100000,revGrowth:18.0,ebitdaMargin:8.5,taxRate:25,da:4500,capex:15000,nwcPct:2.0,wacc:14.0,tgr:5.0,exitMult:14,netDebt:58000,shares:114,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.58,crp:1.20,size:0.00,rating:"2.80",equityVal:320000,debtVal:85000,interest:7200,tax:25,tranches:[{name:"NCD FY28",amt:38000,rate:9.2},{name:"ECB",amt:28000,rate:7.5},{name:"Term Loan",amt:19000,rate:9.8}]},
+    risk:{rawBeta:1.58,de:0.27,taxRate:25,rf:6.80,erp:5.50,alpha:1.50,kd:8.80,we:79,wd:21},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[39537,70432,138175,96421,100000],ebitda:[2400,4800,9400,7800,8500],ebit:[1400,3200,6800,5200,5800],pat:[910,780,2473,3339,3800],debt:[65000,75000,85000,85000,85000],equity:[145000,200000,250000,290000,320000],cash:[18000,20000,22000,24000,27000]},
+    kpis:{evEbitda:47.2,pe:84.2,roce:8.4,roe:12.4,netDE:0.18,fcfYield:0.8,currentRatio:1.1,interestCover:1.9}},
+/* ═══════════════ INDIAN BANKS & NBFCs ═══════════════ */
+  sbi:{name:"State Bank of India",ticker:"SBIN",sector:"Public Sector Banking · Retail · Corporate · Treasury",cap:"large",mcap:"₹7.2L Cr",ret1y:0.148,seed:233,
+    dcf:{baseRev:465000,revGrowth:11.0,ebitdaMargin:38.0,taxRate:25,da:4500,capex:5500,nwcPct:0.3,wacc:13.0,tgr:5.0,exitMult:8,netDebt:0,shares:892,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.18,crp:1.20,size:0.00,rating:"0.65",equityVal:720000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.18,de:11.5,taxRate:25,rf:6.80,erp:5.50,alpha:0.40,kd:6.80,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[278115,316021,372423,415130,465000],ebitda:[95000,115000,138000,158000,177000],ebit:[88000,108000,130000,149000,168000],pat:[20410,31676,50232,61077,72000],debt:[0,0,0,0,0],equity:[250000,290000,340000,400000,460000],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:4.2,pe:10.0,roce:12.4,roe:16.8,netDE:0,fcfYield:6.2,currentRatio:1.05,interestCover:4.8}},
+  kotak:{name:"Kotak Mahindra Bank",ticker:"KOTAKBANK",sector:"Private Banking · Wealth · AMC · Securities",cap:"large",mcap:"₹3.6L Cr",ret1y:0.062,seed:239,
+    dcf:{baseRev:78000,revGrowth:14.0,ebitdaMargin:46.0,taxRate:25,da:900,capex:1100,nwcPct:0.2,wacc:12.5,tgr:5.5,exitMult:14,netDebt:0,shares:199,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.02,crp:1.20,size:0.00,rating:"0.40",equityVal:360000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.02,de:6.8,taxRate:25,rf:6.80,erp:5.50,alpha:0.20,kd:6.40,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[43000,52000,64000,72000,78000],ebitda:[16500,22000,28000,33000,35880],ebit:[15700,21000,26800,31600,34300],pat:[8593,10939,13539,15840,18000],debt:[0,0,0,0,0],equity:[85000,98000,115000,128000,140000],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:10.0,pe:20.0,roce:14.2,roe:13.6,netDE:0,fcfYield:3.8,currentRatio:1.1,interestCover:11.2}},
+  axis:{name:"Axis Bank Ltd",ticker:"AXISBANK",sector:"Private Sector Banking · Corporate · Retail",cap:"large",mcap:"₹3.5L Cr",ret1y:0.082,seed:241,
+    dcf:{baseRev:128000,revGrowth:14.0,ebitdaMargin:42.0,taxRate:25,da:1400,capex:1800,nwcPct:0.2,wacc:13.0,tgr:5.5,exitMult:11,netDebt:0,shares:309,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.22,crp:1.20,size:0.00,rating:"0.65",equityVal:350000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.22,de:8.5,taxRate:25,rf:6.80,erp:5.50,alpha:0.30,kd:6.80,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[69000,78000,94000,110000,128000],ebitda:[26000,32000,40000,46000,53760],ebit:[24500,30500,38000,43800,51200],pat:[6588,13025,9580,24861,28000],debt:[0,0,0,0,0],equity:[108000,122000,130000,160000,185000],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:6.5,pe:12.5,roce:13.8,roe:16.2,netDE:0,fcfYield:5.2,currentRatio:1.08,interestCover:5.6}},
+  bajajfin:{name:"Bajaj Finance Ltd",ticker:"BAJFINANCE",sector:"NBFC · Consumer Finance · SME Lending · Digital",cap:"large",mcap:"₹4.5L Cr",ret1y:0.118,seed:251,
+    dcf:{baseRev:62000,revGrowth:24.0,ebitdaMargin:58.0,taxRate:25,da:800,capex:1200,nwcPct:0.4,wacc:13.5,tgr:6.0,exitMult:16,netDebt:0,shares:62,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.28,crp:1.20,size:0.00,rating:"0.40",equityVal:450000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.28,de:4.2,taxRate:25,rf:6.80,erp:5.50,alpha:0.30,kd:8.20,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[26700,31800,41400,55000,62000],ebitda:[14500,17000,22500,30000,35960],ebit:[13800,16200,21500,28700,34400],pat:[4420,7028,11508,14451,16500],debt:[0,0,0,0,0],equity:[38000,47000,58000,71000,86000],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:12.5,pe:27.3,roce:18.2,roe:21.4,netDE:0,fcfYield:3.2,currentRatio:1.25,interestCover:3.8}},
+  cholafin:{name:"Cholamandalam Investment & Finance",ticker:"CHOLAFIN",sector:"NBFC · Vehicle Finance · Home Loans · SME",cap:"large",mcap:"₹1.2L Cr",ret1y:0.186,seed:257,
+    dcf:{baseRev:19000,revGrowth:28.0,ebitdaMargin:55.0,taxRate:25,da:220,capex:380,nwcPct:0.5,wacc:14.0,tgr:5.5,exitMult:15,netDebt:0,shares:84,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.38,crp:1.20,size:0.50,rating:"0.65",equityVal:120000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.38,de:7.5,taxRate:25,rf:6.80,erp:5.50,alpha:0.50,kd:8.60,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[9500,10700,13000,16000,19000],ebitda:[4900,5500,6800,8600,10450],ebit:[4700,5300,6600,8300,10100],pat:[1515,2147,2666,3423,4200],debt:[0,0,0,0,0],equity:[8500,10200,13000,16500,20500],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:11.5,pe:28.6,roce:14.8,roe:22.4,netDE:0,fcfYield:2.6,currentRatio:1.3,interestCover:2.4}},
+  sbilife:{name:"SBI Life Insurance",ticker:"SBILIFE",sector:"Life Insurance · Annuities · Pension · ULIPs",cap:"large",mcap:"₹1.5L Cr",ret1y:0.082,seed:263,
+    dcf:{baseRev:85000,revGrowth:16.0,ebitdaMargin:12.0,taxRate:25,da:180,capex:280,nwcPct:0.3,wacc:12.8,tgr:5.0,exitMult:28,netDebt:-8000,shares:100,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.08,crp:1.20,size:0.00,rating:"0.40",equityVal:150000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.08,de:0.01,taxRate:25,rf:6.80,erp:5.50,alpha:0.30,kd:6.20,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[52000,62000,72000,78000,85000],ebitda:[5500,6800,8200,9200,10200],ebit:[5350,6620,8000,8980,9960],pat:[1456,1506,1721,1894,2200],debt:[0,0,0,0,0],equity:[10200,11500,13000,14800,17000],cash:[8500,9200,10000,11000,12000]},
+    kpis:{evEbitda:14.2,pe:68.2,roce:14.8,roe:14.2,netDE:-0.47,fcfYield:1.4,currentRatio:1.6,interestCover:250}},
+  hdfclife:{name:"HDFC Life Insurance",ticker:"HDFCLIFE",sector:"Life Insurance · Pension · Annuities",cap:"large",mcap:"₹1.3L Cr",ret1y:0.052,seed:269,
+    dcf:{baseRev:72000,revGrowth:14.0,ebitdaMargin:11.5,taxRate:25,da:150,capex:240,nwcPct:0.3,wacc:12.5,tgr:5.0,exitMult:28,netDebt:-6000,shares:215,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.95,crp:1.20,size:0.00,rating:"0.40",equityVal:130000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:0.95,de:0.01,taxRate:25,rf:6.80,erp:5.50,alpha:0.30,kd:6.20,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[47000,56000,64000,68000,72000],ebitda:[5000,6200,7200,7800,8280],ebit:[4880,6060,7060,7620,8080],pat:[1360,1208,1360,1574,1800],debt:[0,0,0,0,0],equity:[8400,10200,12000,13500,15000],cash:[7500,8200,9000,9800,10500]},
+    kpis:{evEbitda:14.8,pe:72.2,roce:13.2,roe:12.8,netDE:-0.40,fcfYield:1.2,currentRatio:1.55,interestCover:220}},
+  shriramfin:{name:"Shriram Finance Ltd",ticker:"SHRIRAMFIN",sector:"NBFC · Commercial Vehicle Finance · MSME",cap:"large",mcap:"₹1.1L Cr",ret1y:0.224,seed:271,
+    dcf:{baseRev:38000,revGrowth:16.0,ebitdaMargin:54.0,taxRate:25,da:420,capex:680,nwcPct:0.5,wacc:14.2,tgr:5.0,exitMult:12,netDebt:0,shares:375,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.42,crp:1.20,size:0.50,rating:"1.20",equityVal:110000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.42,de:4.8,taxRate:25,rf:6.80,erp:5.50,alpha:0.50,kd:9.20,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[18800,20500,24000,32000,38000],ebitda:[9800,10700,12800,17200,20520],ebit:[9500,10350,12450,16750,19950],pat:[2487,2719,2950,7190,8400],debt:[0,0,0,0,0],equity:[29000,32000,38000,52000,62000],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:5.4,pe:13.1,roce:15.4,roe:14.8,netDE:0,fcfYield:6.8,currentRatio:1.35,interestCover:2.2}},
+
+  /* ═══════════════ GLOBAL IB BOUTIQUES (Elite Independents) ═══════════════ */
+  evercore:{name:"Evercore Inc",ticker:"EVR",sector:"Elite IB Boutique · M&A Advisory · Restructuring",cap:"mid",mcap:"₹87,000 Cr",ret1y:0.412,seed:277,
+    dcf:{baseRev:26000,revGrowth:14.0,ebitdaMargin:26.0,taxRate:24,da:180,capex:280,nwcPct:1.2,wacc:12.5,tgr:4.5,exitMult:18,netDebt:-5500,shares:38,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.42,crp:1.20,size:0.50,rating:"1.20",equityVal:87000,debtVal:2500,interest:160,tax:24,tranches:[{name:"Sr Notes",amt:2500,rate:6.4}]},
+    risk:{rawBeta:1.42,de:0.03,taxRate:24,rf:6.80,erp:5.50,alpha:0.50,kd:6.40,we:97,wd:3},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[18500,28500,25500,22500,26000],ebitda:[4200,8500,6800,4500,6760],ebit:[4050,8300,6600,4300,6560],pat:[2400,5600,4100,2500,4200],debt:[2200,2400,2500,2500,2500],equity:[6800,9500,10200,10800,11500],cash:[7500,8800,8200,7800,8000]},
+    kpis:{evEbitda:12.5,pe:20.7,roce:32.4,roe:38.2,netDE:-0.48,fcfYield:4.8,currentRatio:2.4,interestCover:41}},
+  lazard:{name:"Lazard Ltd",ticker:"LAZ",sector:"IB Boutique · M&A · Asset Management · Restructuring",cap:"mid",mcap:"₹38,000 Cr",ret1y:0.185,seed:281,
+    dcf:{baseRev:24000,revGrowth:7.0,ebitdaMargin:20.0,taxRate:24,da:180,capex:240,nwcPct:1.2,wacc:12.8,tgr:4.0,exitMult:14,netDebt:3500,shares:95,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.38,crp:1.20,size:0.80,rating:"1.60",equityVal:38000,debtVal:14000,interest:900,tax:24,tranches:[{name:"Sr Notes 2028",amt:8000,rate:6.2},{name:"Sr Notes 2031",amt:6000,rate:6.8}]},
+    risk:{rawBeta:1.38,de:0.37,taxRate:24,rf:6.80,erp:5.50,alpha:0.80,kd:6.50,we:73,wd:27},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[21500,25800,24500,21500,24000],ebitda:[4200,6800,4800,3200,4800],ebit:[4020,6620,4620,3020,4620],pat:[2200,4400,2900,1400,2800],debt:[14500,14200,14000,14000,14000],equity:[5200,6500,6200,5800,6200],cash:[10500,11800,10500,10200,10500]},
+    kpis:{evEbitda:10.8,pe:13.6,roce:22.4,roe:45.2,netDE:0.56,fcfYield:6.2,currentRatio:1.8,interestCover:5.1}},
+  moelis:{name:"Moelis & Company",ticker:"MC",sector:"IB Boutique · M&A Advisory · Restructuring · Capital Mkts",cap:"mid",mcap:"₹45,000 Cr",ret1y:0.385,seed:283,
+    dcf:{baseRev:8500,revGrowth:16.0,ebitdaMargin:22.0,taxRate:24,da:80,capex:120,nwcPct:1.5,wacc:13.0,tgr:4.5,exitMult:20,netDebt:-3200,shares:80,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.48,crp:1.20,size:0.80,rating:"1.20",equityVal:45000,debtVal:0,interest:0,tax:24,tranches:[]},
+    risk:{rawBeta:1.48,de:0.00,taxRate:24,rf:6.80,erp:5.50,alpha:0.80,kd:6.40,we:100,wd:0},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[6200,10200,8400,6800,8500],ebitda:[1350,3200,1800,680,1870],ebit:[1290,3140,1740,620,1810],pat:[820,2200,1150,280,1200],debt:[0,0,0,0,0],equity:[3200,4500,4200,3800,4200],cash:[6500,7800,7200,6800,7400]},
+    kpis:{evEbitda:22.4,pe:37.5,roce:28.4,roe:28.6,netDE:-0.76,fcfYield:3.2,currentRatio:3.2,interestCover:999}},
+  houlihan:{name:"Houlihan Lokey Inc",ticker:"HLI",sector:"IB Boutique · Mid-market M&A · Restructuring · Fairness",cap:"mid",mcap:"₹95,000 Cr",ret1y:0.342,seed:293,
+    dcf:{baseRev:17500,revGrowth:13.0,ebitdaMargin:28.0,taxRate:24,da:280,capex:380,nwcPct:1.0,wacc:12.2,tgr:4.5,exitMult:20,netDebt:-4800,shares:69,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.32,crp:1.20,size:0.50,rating:"0.90",equityVal:95000,debtVal:1500,interest:95,tax:24,tranches:[{name:"Revolver",amt:1500,rate:6.3}]},
+    risk:{rawBeta:1.32,de:0.02,taxRate:24,rf:6.80,erp:5.50,alpha:0.50,kd:6.30,we:98,wd:2},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[10800,16500,17800,15200,17500],ebitda:[2400,5200,5400,4100,4900],ebit:[2280,5080,5280,3980,4780],pat:[1500,3400,3400,2400,3100],debt:[1200,1400,1500,1500,1500],equity:[6800,9500,10800,11500,12500],cash:[5200,6800,6500,6000,6300]},
+    kpis:{evEbitda:18.4,pe:30.6,roce:32.6,roe:26.8,netDE:-0.38,fcfYield:4.2,currentRatio:2.6,interestCover:50}},
+  rothschild:{name:"Rothschild & Co",ticker:"ROTH",sector:"IB Boutique · Global M&A · Wealth Mgmt · Merchant Banking",cap:"mid",mcap:"₹58,000 Cr",ret1y:0.182,seed:307,
+    dcf:{baseRev:32500,revGrowth:8.0,ebitdaMargin:23.0,taxRate:26,da:320,capex:450,nwcPct:1.3,wacc:12.5,tgr:4.0,exitMult:13,netDebt:1200,shares:73,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.28,crp:1.20,size:0.50,rating:"1.20",equityVal:58000,debtVal:9500,interest:580,tax:26,tranches:[{name:"Sr Notes",amt:6500,rate:6.0},{name:"Term Loan",amt:3000,rate:6.4}]},
+    risk:{rawBeta:1.28,de:0.16,taxRate:26,rf:6.80,erp:5.50,alpha:0.50,kd:6.10,we:86,wd:14},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[24000,32800,33500,30000,32500],ebitda:[4800,9500,8200,6200,7475],ebit:[4480,9180,7880,5880,7155],pat:[2800,6200,5200,3800,4700],debt:[9000,9200,9400,9500,9500],equity:[32000,38000,42000,45000,48000],cash:[8200,9500,8800,8300,8300]},
+    kpis:{evEbitda:9.2,pe:12.3,roce:16.4,roe:10.2,netDE:0.03,fcfYield:7.2,currentRatio:1.45,interestCover:12.3}},
+  centerview:{name:"Centerview Partners (Private)",ticker:"CVP",sector:"Elite IB Boutique · M&A Advisory · Healthcare Specialty",cap:"mid",mcap:"Private · ~₹25,000 Cr Est",ret1y:0.12,seed:311,
+    dcf:{baseRev:8500,revGrowth:15.0,ebitdaMargin:42.0,taxRate:24,da:60,capex:90,nwcPct:1.0,wacc:12.8,tgr:4.5,exitMult:16,netDebt:-1200,shares:30,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.35,crp:1.20,size:1.00,rating:"1.20",equityVal:25000,debtVal:500,interest:32,tax:24,tranches:[{name:"Revolver",amt:500,rate:6.4}]},
+    risk:{rawBeta:1.35,de:0.02,taxRate:24,rf:6.80,erp:5.50,alpha:1.00,kd:6.40,we:98,wd:2},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[5200,9800,8500,6800,8500],ebitda:[1850,4500,3400,2400,3570],ebit:[1820,4470,3370,2370,3540],pat:[1350,3200,2400,1650,2500],debt:[400,450,500,500,500],equity:[2800,4500,5200,5600,6200],cash:[1500,2200,1800,1600,1700]},
+    kpis:{evEbitda:6.8,pe:10.0,roce:54.2,roe:42.8,netDE:-0.19,fcfYield:9.2,currentRatio:2.8,interestCover:111}},
+  pjt:{name:"PJT Partners Inc",ticker:"PJT",sector:"IB Boutique · Strategic Advisory · Restructuring · PE Placement",cap:"mid",mcap:"₹42,000 Cr",ret1y:0.285,seed:313,
+    dcf:{baseRev:8200,revGrowth:14.0,ebitdaMargin:24.0,taxRate:24,da:90,capex:130,nwcPct:1.2,wacc:13.0,tgr:4.5,exitMult:18,netDebt:-2200,shares:26,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.45,crp:1.20,size:0.80,rating:"1.20",equityVal:42000,debtVal:0,interest:0,tax:24,tranches:[]},
+    risk:{rawBeta:1.45,de:0.00,taxRate:24,rf:6.80,erp:5.50,alpha:0.80,kd:6.40,we:100,wd:0},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[5800,9500,8800,7500,8200],ebitda:[1250,3200,2400,1500,1970],ebit:[1200,3150,2350,1450,1920],pat:[780,2000,1480,920,1220],debt:[0,0,0,0,0],equity:[2400,3800,4400,4800,5400],cash:[3500,4800,4200,3800,4200]},
+    kpis:{evEbitda:20.2,pe:34.4,roce:28.2,roe:23.4,netDE:-0.41,fcfYield:3.4,currentRatio:3.0,interestCover:999}},
+  jefferies:{name:"Jefferies Financial Group",ticker:"JEF",sector:"Full-service IB · Capital Markets · Asset Mgmt",cap:"large",mcap:"₹1.3L Cr",ret1y:0.318,seed:317,
+    dcf:{baseRev:64000,revGrowth:12.0,ebitdaMargin:18.0,taxRate:24,da:480,capex:650,nwcPct:0.8,wacc:12.8,tgr:4.0,exitMult:11,netDebt:18000,shares:215,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.52,crp:1.20,size:0.30,rating:"1.60",equityVal:130000,debtVal:85000,interest:5200,tax:24,tranches:[{name:"Sr Notes 2030",amt:50000,rate:6.0},{name:"Sr Notes 2042",amt:35000,rate:6.5}]},
+    risk:{rawBeta:1.52,de:0.65,taxRate:24,rf:6.80,erp:5.50,alpha:0.30,kd:6.20,we:60,wd:40},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[48000,72000,58000,52000,64000],ebitda:[6800,16500,9200,5800,11520],ebit:[6320,16020,8720,5320,11040],pat:[6400,11800,4800,2600,6800],debt:[82000,84000,85000,85000,85000],equity:[78000,92000,88000,95000,105000],cash:[62000,78000,66000,68000,67000]},
+    kpis:{evEbitda:11.2,pe:19.1,roce:14.8,roe:8.2,netDE:0.17,fcfYield:4.8,currentRatio:1.15,interestCover:2.1}},
+  raymondjames:{name:"Raymond James Financial",ticker:"RJF",sector:"Wealth Mgmt · IB · Asset Mgmt · Banking",cap:"large",mcap:"₹2.6L Cr",ret1y:0.268,seed:331,
+    dcf:{baseRev:108000,revGrowth:10.0,ebitdaMargin:22.0,taxRate:24,da:650,capex:850,nwcPct:0.5,wacc:12.0,tgr:4.5,exitMult:12,netDebt:-8500,shares:205,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.15,crp:1.20,size:0.00,rating:"0.90",equityVal:260000,debtVal:15000,interest:850,tax:24,tranches:[{name:"Sr Notes 2030",amt:10000,rate:5.8},{name:"Sr Notes 2042",amt:5000,rate:6.2}]},
+    risk:{rawBeta:1.15,de:0.06,taxRate:24,rf:6.80,erp:5.50,alpha:0.30,kd:5.70,we:95,wd:5},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[66000,85000,92000,98000,108000],ebitda:[11500,18500,19800,20500,23760],ebit:[10850,17850,19150,19800,23000],pat:[6800,11200,12000,12600,14500],debt:[14000,14500,15000,15000,15000],equity:[52000,65000,78000,92000,105000],cash:[18500,22000,23000,24000,24500]},
+    kpis:{evEbitda:10.8,pe:17.9,roce:18.2,roe:14.8,netDE:-0.08,fcfYield:5.4,currentRatio:1.3,interestCover:27.1}},
+  lincoln:{name:"Lincoln International (Private)",ticker:"LNCN",sector:"Mid-market IB · M&A · Debt Advisory · Valuation",cap:"mid",mcap:"Private · ~₹8,500 Cr Est",ret1y:0.095,seed:337,
+    dcf:{baseRev:4200,revGrowth:12.0,ebitdaMargin:25.0,taxRate:24,da:40,capex:60,nwcPct:1.2,wacc:13.5,tgr:4.0,exitMult:14,netDebt:-600,shares:20,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.28,crp:1.20,size:1.50,rating:"1.20",equityVal:8500,debtVal:200,interest:13,tax:24,tranches:[{name:"Revolver",amt:200,rate:6.5}]},
+    risk:{rawBeta:1.28,de:0.02,taxRate:24,rf:6.80,erp:5.50,alpha:1.50,kd:6.50,we:98,wd:2},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[2800,4500,4200,3600,4200],ebitda:[620,1400,950,680,1050],ebit:[600,1380,930,660,1030],pat:[380,920,600,400,680],debt:[180,200,200,200,200],equity:[1200,1800,2100,2300,2600],cash:[750,950,820,780,800]},
+    kpis:{evEbitda:7.8,pe:12.5,roce:32.4,roe:26.2,netDE:-0.23,fcfYield:7.2,currentRatio:2.2,interestCover:79}},
+  perella:{name:"Perella Weinberg Partners",ticker:"PWP",sector:"IB Boutique · Strategic Advisory · M&A · Restructuring",cap:"mid",mcap:"₹15,000 Cr",ret1y:0.412,seed:347,
+    dcf:{baseRev:6800,revGrowth:16.0,ebitdaMargin:20.0,taxRate:24,da:75,capex:110,nwcPct:1.3,wacc:13.2,tgr:4.5,exitMult:16,netDebt:-800,shares:86,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.48,crp:1.20,size:1.00,rating:"1.60",equityVal:15000,debtVal:0,interest:0,tax:24,tranches:[]},
+    risk:{rawBeta:1.48,de:0.00,taxRate:24,rf:6.80,erp:5.50,alpha:1.00,kd:6.40,we:100,wd:0},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[4200,8200,6800,5500,6800],ebitda:[580,1850,1020,580,1360],ebit:[560,1830,1000,560,1340],pat:[360,1180,620,320,850],debt:[0,0,0,0,0],equity:[1400,2600,2800,2900,3400],cash:[1200,1800,1400,1100,1300]},
+    kpis:{evEbitda:10.8,pe:17.6,roce:24.8,roe:25.0,netDE:-0.24,fcfYield:5.6,currentRatio:2.4,interestCover:999}},
+  avendus:{name:"Avendus Capital (Private)",ticker:"AVENDUS",sector:"India-Focused IB · M&A · PE · Wealth Mgmt",cap:"small",mcap:"Private · ~₹6,500 Cr Est",ret1y:0.15,seed:349,
+    dcf:{baseRev:950,revGrowth:22.0,ebitdaMargin:28.0,taxRate:25,da:14,capex:22,nwcPct:1.5,wacc:14.5,tgr:5.0,exitMult:16,netDebt:-180,shares:50,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.22,crp:1.20,size:2.00,rating:"1.60",equityVal:6500,debtVal:150,interest:12,tax:25,tranches:[{name:"Working Capital",amt:150,rate:8.0}]},
+    risk:{rawBeta:1.22,de:0.02,taxRate:25,rf:6.80,erp:5.50,alpha:2.00,kd:8.00,we:98,wd:2},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[480,720,820,880,950],ebitda:[105,205,220,238,266],ebit:[98,198,214,230,258],pat:[70,145,155,170,195],debt:[120,140,150,150,150],equity:[580,780,950,1150,1400],cash:[240,310,280,320,330]},
+    kpis:{evEbitda:22.4,pe:33.3,roce:24.8,roe:16.2,netDE:-0.13,fcfYield:2.8,currentRatio:2.2,interestCover:21.5}},
+  jmfinancial:{name:"JM Financial Ltd",ticker:"JMFINANCIL",sector:"India IB · Wealth Mgmt · Lending · Securities",cap:"mid",mcap:"₹9,800 Cr",ret1y:0.268,seed:353,
+    dcf:{baseRev:4800,revGrowth:14.0,ebitdaMargin:32.0,taxRate:25,da:65,capex:95,nwcPct:1.2,wacc:14.0,tgr:5.0,exitMult:10,netDebt:6500,shares:95,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.38,crp:1.20,size:1.50,rating:"1.60",equityVal:9800,debtVal:8500,interest:720,tax:25,tranches:[{name:"NCD",amt:5500,rate:8.5},{name:"Bank Loan",amt:3000,rate:8.8}]},
+    risk:{rawBeta:1.38,de:0.87,taxRate:25,rf:6.80,erp:5.50,alpha:1.50,kd:8.60,we:54,wd:46},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[3300,4350,4100,4500,4800],ebitda:[1050,1520,1300,1450,1536],ebit:[985,1455,1235,1385,1470],pat:[592,767,634,766,850],debt:[8200,8300,8400,8500,8500],equity:[7200,7800,8500,9200,9800],cash:[1800,2000,1900,2100,2000]},
+    kpis:{evEbitda:11.8,pe:11.5,roce:10.2,roe:8.8,netDE:0.66,fcfYield:6.2,currentRatio:1.35,interestCover:2.0}},
+  iifl:{name:"IIFL Finance Ltd",ticker:"IIFL",sector:"NBFC · Gold Loans · Home Finance · Securities",cap:"mid",mcap:"₹18,500 Cr",ret1y:-0.082,seed:359,
+    dcf:{baseRev:9800,revGrowth:15.0,ebitdaMargin:48.0,taxRate:25,da:140,capex:200,nwcPct:0.8,wacc:14.5,tgr:5.0,exitMult:11,netDebt:0,shares:42,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.52,crp:1.20,size:1.00,rating:"1.60",equityVal:18500,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.52,de:5.2,taxRate:25,rf:6.80,erp:5.50,alpha:1.00,kd:9.40,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[5400,6850,8200,9200,9800],ebitda:[2500,3200,3900,4400,4700],ebit:[2350,3050,3750,4250,4560],pat:[760,1188,1607,1774,1850],debt:[0,0,0,0,0],equity:[4500,5500,6800,8200,9400],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:3.9,pe:10.0,roce:12.4,roe:19.8,netDE:0,fcfYield:8.2,currentRatio:1.2,interestCover:3.2}},
+  muthoot:{name:"Muthoot Finance Ltd",ticker:"MUTHOOTFIN",sector:"NBFC · Gold Loans · Microfinance · Housing Finance",cap:"large",mcap:"₹85,000 Cr",ret1y:0.485,seed:367,
+    dcf:{baseRev:15800,revGrowth:14.0,ebitdaMargin:62.0,taxRate:25,da:180,capex:260,nwcPct:0.6,wacc:13.8,tgr:5.0,exitMult:12,netDebt:0,shares:40,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.25,crp:1.20,size:0.30,rating:"0.90",equityVal:85000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.25,de:3.2,taxRate:25,rf:6.80,erp:5.50,alpha:0.30,kd:8.20,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[10600,11100,10500,13000,15800],ebitda:[6500,7050,6400,7800,9796],ebit:[6350,6900,6250,7620,9616],pat:[3722,4032,3474,4468,5600],debt:[0,0,0,0,0],equity:[18500,21800,24500,28500,33500],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:8.7,pe:15.2,roce:18.2,roe:17.8,netDE:0,fcfYield:5.4,currentRatio:1.45,interestCover:4.6}},
+  indusind:{name:"IndusInd Bank Ltd",ticker:"INDUSINDBK",sector:"Private Banking · Commercial Vehicle Finance · Microfinance",cap:"large",mcap:"₹85,000 Cr",ret1y:-0.185,seed:373,
+    dcf:{baseRev:58000,revGrowth:12.0,ebitdaMargin:40.0,taxRate:25,da:650,capex:850,nwcPct:0.3,wacc:13.8,tgr:5.0,exitMult:10,netDebt:0,shares:78,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.42,crp:1.20,size:0.30,rating:"1.20",equityVal:85000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.42,de:7.8,taxRate:25,rf:6.80,erp:5.50,alpha:0.30,kd:7.20,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[35000,39000,45000,52000,58000],ebitda:[13500,16000,19000,21500,23200],ebit:[12950,15500,18500,20950,22650],pat:[2930,4611,7443,8977,9500],debt:[0,0,0,0,0],equity:[56000,62000,70000,82000,91000],cash:[0,0,0,0,0]},
+    kpis:{evEbitda:5.2,pe:8.9,roce:11.8,roe:11.2,netDE:0,fcfYield:6.8,currentRatio:1.05,interestCover:4.2}},
+  bajajfinserv:{name:"Bajaj Finserv Ltd",ticker:"BAJAJFINSV",sector:"Financial Holding · Insurance · Lending · Asset Mgmt",cap:"large",mcap:"₹2.6L Cr",ret1y:0.082,seed:379,
+    dcf:{baseRev:115000,revGrowth:18.0,ebitdaMargin:26.0,taxRate:25,da:1200,capex:1800,nwcPct:0.5,wacc:13.2,tgr:5.5,exitMult:18,netDebt:-5000,shares:160,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.18,crp:1.20,size:0.00,rating:"0.40",equityVal:260000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.18,de:0.05,taxRate:25,rf:6.80,erp:5.50,alpha:0.30,kd:7.50,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[60592,68406,82072,98000,115000],ebitda:[14500,17000,21500,26000,29900],ebit:[13800,16200,20500,24800,28600],pat:[6139,6925,7632,8148,9500],debt:[0,0,0,0,0],equity:[52000,62000,75000,92000,108000],cash:[5800,6500,7200,8500,10000]},
+    kpis:{evEbitda:12.8,pe:27.4,roce:15.2,roe:9.6,netDE:-0.05,fcfYield:3.2,currentRatio:1.4,interestCover:14.2}},
+  /* ═══════════════ INDIAN GROWTH & MID-CAPS ═══════════════ */
+  titan:{name:"Titan Company Ltd",ticker:"TITAN",sector:"Jewellery · Watches · Eyewear · Tanishq",cap:"large",mcap:"₹3.1L Cr",ret1y:0.142,seed:383,
+    dcf:{baseRev:51000,revGrowth:18.0,ebitdaMargin:12.5,taxRate:25,da:600,capex:1200,nwcPct:1.5,wacc:12.5,tgr:5.0,exitMult:35,netDebt:-8000,shares:89,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.95,crp:1.20,size:0.00,rating:"0.40",equityVal:310000,debtVal:3000,interest:180,tax:25,tranches:[{name:"Working Capital",amt:3000,rate:6.0}]},
+    risk:{rawBeta:0.95,de:0.01,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:6.00,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[21644,28799,40572,47500,51000],ebitda:[2400,3200,4600,5700,6375],ebit:[2000,2800,4100,5200,5850],pat:[1410,2198,3270,3496,4000],debt:[2500,2800,3000,3000,3000],equity:[120000,180000,250000,290000,310000],cash:[8000,9000,10000,10500,11000]},
+    kpis:{evEbitda:48.2,pe:77.5,roce:28.4,roe:26.8,netDE:-0.03,fcfYield:1.2,currentRatio:1.4,interestCover:32.5}},
+  pidilite:{name:"Pidilite Industries Ltd",ticker:"PIDILITIND",sector:"Adhesives · Sealants · Construction Chemicals",cap:"large",mcap:"₹1.5L Cr",ret1y:0.092,seed:389,
+    dcf:{baseRev:13200,revGrowth:12.0,ebitdaMargin:22.0,taxRate:25,da:350,capex:550,nwcPct:1.0,wacc:11.8,tgr:5.0,exitMult:35,netDebt:-3500,shares:51,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.65,crp:1.20,size:0.00,rating:"0.40",equityVal:150000,debtVal:1200,interest:70,tax:25,tranches:[{name:"Working Capital",amt:1200,rate:5.8}]},
+    risk:{rawBeta:0.65,de:0.008,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:5.80,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[8286,11078,12406,12800,13200],ebitda:[1900,2400,2600,2750,2904],ebit:[1650,2100,2300,2450,2600],pat:[1225,1690,1827,1950,2100],debt:[1000,1100,1200,1200,1200],equity:[85000,110000,130000,142000,150000],cash:[3200,3600,4000,4200,4700]},
+    kpis:{evEbitda:51.2,pe:71.4,roce:32.8,roe:24.6,netDE:-0.02,fcfYield:1.4,currentRatio:2.8,interestCover:37.1}},
+  zomato:{name:"Zomato Ltd",ticker:"ZOMATO",sector:"Food Delivery · Quick Commerce (Blinkit) · Hyperpure",cap:"large",mcap:"₹2.4L Cr",ret1y:0.382,seed:391,
+    dcf:{baseRev:18000,revGrowth:45.0,ebitdaMargin:5.0,taxRate:25,da:800,capex:1500,nwcPct:0.5,wacc:14.0,tgr:5.0,exitMult:30,netDebt:-12000,shares:880,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.55,crp:1.20,size:0.00,rating:"2.80",equityVal:240000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:1.55,de:0.00,taxRate:25,rf:6.80,erp:5.50,alpha:1.00,kd:8.00,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[2605,4192,7079,12114,18000],ebitda:[-816,-1222,-241,480,900],ebit:[-1100,-1600,-700,100,400],pat:[-812,-1222,-971,351,600],debt:[0,0,0,0,0],equity:[20000,78000,82000,95000,110000],cash:[18000,15000,13000,14000,16000]},
+    kpis:{evEbitda:253.3,pe:400.0,roce:4.2,roe:3.8,netDE:-0.15,fcfYield:0.4,currentRatio:3.8,interestCover:999}},
+  bajajaut:{name:"Bajaj Auto Ltd",ticker:"BAJAJ-AUTO",sector:"Two-Wheelers · Three-Wheelers · Exports · KTM",cap:"large",mcap:"₹2.5L Cr",ret1y:0.278,seed:397,
+    dcf:{baseRev:46000,revGrowth:14.0,ebitdaMargin:20.0,taxRate:25,da:600,capex:1000,nwcPct:0.5,wacc:11.5,tgr:4.5,exitMult:18,netDebt:-18000,shares:28,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.82,crp:1.20,size:0.00,rating:"0.40",equityVal:250000,debtVal:0,interest:0,tax:25,tranches:[]},
+    risk:{rawBeta:0.82,de:0.00,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:5.50,we:100,wd:0},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[28798,33145,37384,43360,46000],ebitda:[5200,5400,6500,8400,9200],ebit:[4700,4900,6000,7800,8600],pat:[4858,5019,5592,7708,8200],debt:[0,0,0,0,0],equity:[52000,58000,66000,78000,86000],cash:[14000,15000,16000,17000,18000]},
+    kpis:{evEbitda:25.2,pe:30.5,roce:42.8,roe:38.2,netDE:-0.21,fcfYield:3.2,currentRatio:1.8,interestCover:999}},
+  wipro:{name:"Wipro Ltd",ticker:"WIPRO",sector:"IT Services · Consulting · Cloud · Digital",cap:"large",mcap:"₹3.0L Cr",ret1y:-0.042,seed:401,
+    dcf:{baseRev:90000,revGrowth:6.0,ebitdaMargin:20.0,taxRate:25,da:2400,capex:3200,nwcPct:0.5,wacc:11.0,tgr:4.0,exitMult:16,netDebt:-28000,shares:1040,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.75,crp:1.20,size:0.00,rating:"0.40",equityVal:300000,debtVal:5000,interest:300,tax:25,tranches:[{name:"Working Capital",amt:5000,rate:5.5}]},
+    risk:{rawBeta:0.75,de:0.02,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:5.50,we:98,wd:2},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[61943,79312,90488,89760,90000],ebitda:[12000,16000,17500,17200,18000],ebit:[10200,14000,15500,15000,15600],pat:[10072,12233,11375,11112,11500],debt:[4500,5000,5200,5000,5000],equity:[240000,280000,300000,305000,300000],cash:[28000,30000,32000,33000,33000]},
+    kpis:{evEbitda:15.1,pe:26.1,roce:28.2,roe:22.4,netDE:-0.09,fcfYield:3.6,currentRatio:2.2,interestCover:52}},
+  hcltech:{name:"HCL Technologies Ltd",ticker:"HCLTECH",sector:"IT Services · Products · Cloud Infrastructure",cap:"large",mcap:"₹4.8L Cr",ret1y:0.148,seed:409,
+    dcf:{baseRev:110000,revGrowth:8.0,ebitdaMargin:24.0,taxRate:25,da:3000,capex:4200,nwcPct:0.5,wacc:10.8,tgr:4.5,exitMult:18,netDebt:-32000,shares:271,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.70,crp:1.20,size:0.00,rating:"0.40",equityVal:480000,debtVal:4000,interest:240,tax:25,tranches:[{name:"Working Capital",amt:4000,rate:5.5}]},
+    risk:{rawBeta:0.70,de:0.008,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:5.50,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[75379,85651,101456,109913,110000],ebitda:[17500,20000,24500,26500,26400],ebit:[15000,17500,22000,23800,23400],pat:[11169,13523,15820,15710,16000],debt:[3500,3800,4000,4000,4000],equity:[360000,400000,440000,460000,480000],cash:[28000,30000,32000,34000,36000]},
+    kpis:{evEbitda:17.0,pe:30.0,roce:36.4,roe:28.8,netDE:-0.07,fcfYield:3.4,currentRatio:2.4,interestCover:98}},
+  techm:{name:"Tech Mahindra Ltd",ticker:"TECHM",sector:"IT Services · Telecom Tech · Digital Enterprise",cap:"large",mcap:"₹1.5L Cr",ret1y:0.128,seed:419,
+    dcf:{baseRev:52000,revGrowth:7.0,ebitdaMargin:15.0,taxRate:25,da:1800,capex:2200,nwcPct:0.6,wacc:11.5,tgr:4.0,exitMult:16,netDebt:-12000,shares:97,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.88,crp:1.20,size:0.00,rating:"0.65",equityVal:150000,debtVal:2000,interest:120,tax:25,tranches:[{name:"Working Capital",amt:2000,rate:6.0}]},
+    risk:{rawBeta:0.88,de:0.01,taxRate:25,rf:6.80,erp:5.50,alpha:0.20,kd:6.00,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[37855,46433,52791,51996,52000],ebitda:[5600,7200,7400,6200,7800],ebit:[4200,5800,5800,4500,6000],pat:[4033,5566,4797,2559,4200],debt:[1800,2000,2000,2000,2000],equity:[100000,125000,140000,145000,150000],cash:[12000,13000,13500,14000,14000]},
+    kpis:{evEbitda:18.2,pe:35.7,roce:18.4,roe:16.8,netDE:-0.08,fcfYield:2.8,currentRatio:2.0,interestCover:50}},
+  powergrid:{name:"Power Grid Corp of India",ticker:"POWERGRID",sector:"Power Transmission · Infrastructure · Smart Grid",cap:"large",mcap:"₹2.8L Cr",ret1y:0.218,seed:421,
+    dcf:{baseRev:46000,revGrowth:8.0,ebitdaMargin:86.0,taxRate:25,da:12000,capex:18000,nwcPct:0.3,wacc:11.2,tgr:4.5,exitMult:8,netDebt:140000,shares:698,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.72,crp:1.20,size:0.00,rating:"0.65",equityVal:280000,debtVal:165000,interest:11500,tax:25,tranches:[{name:"Bonds",amt:100000,rate:7.0},{name:"Term Loan",amt:65000,rate:7.5}]},
+    risk:{rawBeta:0.72,de:0.59,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:7.20,we:63,wd:37},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[39232,41254,44938,46000,46000],ebitda:[33500,35200,38200,39600,39560],ebit:[21500,23200,26200,27600,27560],pat:[12036,16824,17630,16060,16500],debt:[160000,162000,165000,165000,165000],equity:[160000,180000,200000,220000,240000],cash:[12000,14000,16000,18000,20000]},
+    kpis:{evEbitda:10.8,pe:17.0,roce:10.8,roe:12.4,netDE:0.60,fcfYield:4.8,currentRatio:0.9,interestCover:2.4}},
+  /* ═══════════════ GLOBAL PE / ALT ASSET MANAGERS ═══════════════ */
+  carlyle:{name:"The Carlyle Group Inc",ticker:"CG",sector:"Private Equity · Credit · Real Assets · Insurance Solutions",cap:"large",mcap:"₹1.4L Cr",ret1y:0.285,seed:431,
+    dcf:{baseRev:33000,revGrowth:12.0,ebitdaMargin:32.0,taxRate:22,da:300,capex:450,nwcPct:1.2,wacc:12.8,tgr:4.5,exitMult:16,netDebt:-4200,shares:35,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.48,crp:1.20,size:0.00,rating:"1.60",equityVal:140000,debtVal:18000,interest:1100,tax:22,tranches:[{name:"Sr Notes 2030",amt:10000,rate:5.8},{name:"Sr Notes 2045",amt:8000,rate:6.2}]},
+    risk:{rawBeta:1.48,de:0.13,taxRate:22,rf:6.80,erp:5.50,alpha:0.80,kd:5.90,we:89,wd:11},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[18000,42000,28000,26000,33000],ebitda:[5400,16000,8000,6200,10560],ebit:[5200,15700,7700,5900,10260],pat:[3200,11000,4500,3200,6800],debt:[16000,17000,18000,18000,18000],equity:[52000,72000,68000,70000,78000],cash:[8200,12000,9500,8800,10200]},
+    kpis:{evEbitda:12.8,pe:20.6,roce:18.4,roe:9.2,netDE:0.10,fcfYield:4.2,currentRatio:1.6,interestCover:9.3}},
+  tpg:{name:"TPG Inc",ticker:"TPG",sector:"Private Equity · Growth · Impact · Real Estate · Credit",cap:"mid",mcap:"₹1.1L Cr",ret1y:0.352,seed:433,
+    dcf:{baseRev:18000,revGrowth:18.0,ebitdaMargin:34.0,taxRate:22,da:180,capex:280,nwcPct:1.0,wacc:13.0,tgr:4.5,exitMult:18,netDebt:-3200,shares:32,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.52,crp:1.20,size:0.30,rating:"1.60",equityVal:110000,debtVal:8000,interest:480,tax:22,tranches:[{name:"Sr Notes 2032",amt:5000,rate:5.5},{name:"Term Loan",amt:3000,rate:6.0}]},
+    risk:{rawBeta:1.52,de:0.07,taxRate:22,rf:6.80,erp:5.50,alpha:0.80,kd:5.70,we:93,wd:7},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[6500,18500,12000,14000,18000],ebitda:[1800,7200,3200,3800,6120],ebit:[1700,7050,3050,3650,5960],pat:[900,4500,1800,2000,3800],debt:[7000,7500,8000,8000,8000],equity:[28000,45000,42000,48000,55000],cash:[5500,8200,6800,7500,8700]},
+    kpis:{evEbitda:16.8,pe:28.9,roce:22.4,roe:7.4,netDE:-0.01,fcfYield:3.2,currentRatio:1.8,interestCover:12.4}},
+  ares:{name:"Ares Management Corp",ticker:"ARES",sector:"Alt Asset Mgmt · Credit · PE · Real Estate · Infrastructure",cap:"large",mcap:"₹3.6L Cr",ret1y:0.312,seed:437,
+    dcf:{baseRev:34000,revGrowth:16.0,ebitdaMargin:36.0,taxRate:22,da:350,capex:500,nwcPct:1.0,wacc:12.5,tgr:5.0,exitMult:20,netDebt:-5500,shares:31,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.42,crp:1.20,size:0.00,rating:"1.20",equityVal:360000,debtVal:22000,interest:1300,tax:22,tranches:[{name:"Sr Notes 2030",amt:12000,rate:5.5},{name:"Sr Notes 2052",amt:10000,rate:6.0}]},
+    risk:{rawBeta:1.42,de:0.06,taxRate:22,rf:6.80,erp:5.50,alpha:0.60,kd:5.70,we:94,wd:6},
+    hist:{years:["FY20","FY21","FY22","FY23","FY24"],revenue:[12000,28000,22000,28000,34000],ebitda:[4200,12000,7500,9800,12240],ebit:[4000,11700,7200,9500,11890],pat:[2400,7800,4200,5800,7500],debt:[18000,20000,21000,22000,22000],equity:[52000,85000,78000,95000,115000],cash:[14000,22000,18000,20000,22500]},
+    kpis:{evEbitda:28.2,pe:48.0,roce:20.8,roe:18.4,netDE:-0.004,fcfYield:2.2,currentRatio:1.9,interestCover:9.1}},
+  /* ═══════════════ INDIAN INDUSTRIALS & INFRA ═══════════════ */
+  ntpc:{name:"NTPC Ltd",ticker:"NTPC",sector:"Thermal Power · Renewable Energy · Coal Mining",cap:"large",mcap:"₹3.5L Cr",ret1y:0.168,seed:443,
+    dcf:{baseRev:178000,revGrowth:10.0,ebitdaMargin:32.0,taxRate:25,da:14000,capex:22000,nwcPct:0.5,wacc:11.5,tgr:4.5,exitMult:8,netDebt:120000,shares:970,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.82,crp:1.20,size:0.00,rating:"0.65",equityVal:350000,debtVal:185000,interest:13000,tax:25,tranches:[{name:"Bonds",amt:110000,rate:7.0},{name:"Term Loan",amt:75000,rate:7.5}]},
+    risk:{rawBeta:0.82,de:0.53,taxRate:25,rf:6.80,erp:5.50,alpha:0.00,kd:7.20,we:65,wd:35},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[105858,136942,176763,175108,178000],ebitda:[32000,38000,48000,52000,56960],ebit:[18000,24000,34000,38000,42960],pat:[13770,16675,17122,19515,21000],debt:[175000,180000,185000,185000,185000],equity:[155000,170000,190000,210000,230000],cash:[42000,48000,55000,60000,65000]},
+    kpis:{evEbitda:8.4,pe:16.7,roce:10.2,roe:9.8,netDE:0.53,fcfYield:4.2,currentRatio:1.05,interestCover:3.3}},
+  grasim:{name:"Grasim Industries Ltd",ticker:"GRASIM",sector:"Cement (UltraTech) · VSF · Chemicals · Paints · Financial",cap:"large",mcap:"₹1.8L Cr",ret1y:0.062,seed:449,
+    dcf:{baseRev:118000,revGrowth:12.0,ebitdaMargin:18.0,taxRate:25,da:5200,capex:9000,nwcPct:1.2,wacc:12.0,tgr:5.0,exitMult:12,netDebt:22000,shares:66,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.02,crp:1.20,size:0.00,rating:"0.90",equityVal:180000,debtVal:45000,interest:2800,tax:25,tranches:[{name:"NCD",amt:25000,rate:7.2},{name:"Term Loan",amt:20000,rate:7.8}]},
+    risk:{rawBeta:1.02,de:0.25,taxRate:25,rf:6.80,erp:5.50,alpha:0.20,kd:7.50,we:80,wd:20},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[69424,92100,105700,112800,118000],ebitda:[11500,14800,18200,19800,21240],ebit:[8200,11000,14000,16000,17440],pat:[4524,8362,6676,8020,9000],debt:[40000,42000,44000,45000,45000],equity:[112000,130000,148000,165000,180000],cash:[18000,20000,22000,23000,23000]},
+    kpis:{evEbitda:10.8,pe:20.0,roce:12.4,roe:14.2,netDE:0.12,fcfYield:2.8,currentRatio:1.15,interestCover:6.2}},
+  havells:{name:"Havells India Ltd",ticker:"HAVELLS",sector:"Electrical Equipment · Consumer · Lighting · Lloyd",cap:"large",mcap:"₹1.1L Cr",ret1y:0.052,seed:457,
+    dcf:{baseRev:20000,revGrowth:14.0,ebitdaMargin:11.0,taxRate:25,da:400,capex:700,nwcPct:1.0,wacc:12.2,tgr:5.0,exitMult:30,netDebt:-3200,shares:63,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:0.78,crp:1.20,size:0.00,rating:"0.40",equityVal:110000,debtVal:800,interest:48,tax:25,tranches:[{name:"Working Capital",amt:800,rate:6.0}]},
+    risk:{rawBeta:0.78,de:0.007,taxRate:25,rf:6.80,erp:5.50,alpha:0.20,kd:6.00,we:99,wd:1},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[10700,14472,17976,19436,20000],ebitda:[1250,1600,1800,2050,2200],ebit:[1000,1300,1500,1700,1850],pat:[858,1067,1309,1426,1550],debt:[700,750,800,800,800],equity:[62000,78000,92000,102000,110000],cash:[2800,3200,3500,3800,4000]},
+    kpis:{evEbitda:48.8,pe:71.0,roce:24.8,roe:22.4,netDE:-0.03,fcfYield:1.4,currentRatio:1.9,interestCover:38.5}},
+  vedanta:{name:"Vedanta Ltd",ticker:"VEDL",sector:"Mining · Oil & Gas · Aluminium · Zinc · Steel",cap:"large",mcap:"₹1.8L Cr",ret1y:0.342,seed:461,
+    dcf:{baseRev:148000,revGrowth:8.0,ebitdaMargin:30.0,taxRate:25,da:12000,capex:16000,nwcPct:1.0,wacc:14.0,tgr:4.0,exitMult:6,netDebt:58000,shares:372,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.45,crp:1.20,size:0.00,rating:"2.80",equityVal:180000,debtVal:95000,interest:8200,tax:25,tranches:[{name:"NCD",amt:45000,rate:8.8},{name:"ECB",amt:30000,rate:7.2},{name:"Bank Loan",amt:20000,rate:9.5}]},
+    risk:{rawBeta:1.45,de:0.53,taxRate:25,rf:6.80,erp:5.50,alpha:1.20,kd:8.50,we:65,wd:35},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[86849,131922,145673,142000,148000],ebitda:[24000,44000,40000,38000,44400],ebit:[14000,34000,30000,28000,32400],pat:[12099,25690,14348,7820,12000],debt:[85000,90000,92000,95000,95000],equity:[62000,80000,85000,90000,100000],cash:[32000,38000,35000,36000,37000]},
+    kpis:{evEbitda:5.8,pe:15.0,roce:18.2,roe:14.4,netDE:0.58,fcfYield:6.8,currentRatio:0.85,interestCover:3.9}},
+  custom:{name:"Custom Company",ticker:"CUSTOM",sector:"Manual Entry Mode",cap:"mid",mcap:"—",ret1y:0,seed:5,
+    dcf:{baseRev:10000,revGrowth:10,ebitdaMargin:20,taxRate:25,da:500,capex:800,nwcPct:1.0,wacc:12.0,tgr:5.0,exitMult:12,netDebt:0,shares:100,years:5},
+    wacc:{rf:6.80,erp:5.50,beta:1.00,crp:1.20,size:0.00,rating:"1.20",equityVal:10000,debtVal:2000,interest:150,tax:25,tranches:[{name:"Term Loan",amt:2000,rate:8.0}]},
+    risk:{rawBeta:1.00,de:0.20,taxRate:25,rf:6.80,erp:5.50,alpha:0.50,kd:8.00,we:83,wd:17},
+    hist:{years:["FY21","FY22","FY23","FY24","FY25E"],revenue:[6000,7000,8000,9000,10000],ebitda:[1200,1400,1600,1800,2000],ebit:[900,1100,1300,1500,1700],pat:[600,750,900,1050,1200],debt:[2000,2000,2000,2000,2000],equity:[6000,7000,8000,9000,10000],cash:[800,900,1000,1100,1200]},
+    kpis:{evEbitda:12,pe:18,roce:14,roe:12,netDE:0.2,fcfYield:3.0,currentRatio:1.5,interestCover:6}}
+};
+let currentCo='reliance',histOverrides={},isOverridden=false,tranches=[];
+function init(){const sel=el('company-select');const groups={large:'── Large Cap ──',mid:'── Mid Cap ──',small:'── Small Cap ──'};const byGroup={large:[],mid:[],small:[]};Object.entries(COMPANIES).forEach(([k,v])=>{byGroup[v.cap]=byGroup[v.cap]||[];byGroup[v.cap].push([k,v]);});['large','mid','small'].forEach(g=>{const og=document.createElement('optgroup');og.label=groups[g];byGroup[g].forEach(([k,v])=>{const o=document.createElement('option');o.value=k;o.textContent=`${v.ticker} — ${v.name}`;og.appendChild(o);});sel.appendChild(og);});sel.value='reliance';loadCompany('reliance');}
+function showTab(tab){document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));el('tab-'+tab).classList.add('active');const map={overview:'Overview',valuation:'Valuation',wacc:'WACC',risk:'Risk',financials:'Financials',insights:'Intelligence',screener:'Screener'};document.querySelectorAll('.nav-tab').forEach(t=>{t.classList.toggle('active',t.textContent===map[tab]);});if(tab==='screener')renderScreener();}
+function loadCompany(key){currentCo=key;const co=COMPANIES[key];histOverrides={};isOverridden=false;el('override-warning').style.display='none';el('co-sector').textContent=co.sector.split('·')[0].trim();el('co-cap').textContent=co.cap.toUpperCase()+' CAP';el('co-cap').className='cap-badge cap-'+co.cap;const d=co.dcf;sv('i-baseRev',d.baseRev);sv('i-revGrowth',d.revGrowth);sv('i-ebitdaMargin',d.ebitdaMargin);sv('i-taxRate',d.taxRate);sv('i-da',d.da);sv('i-capex',d.capex);sv('i-nwcPct',d.nwcPct);sv('i-netDebt',d.netDebt);sv('i-shares',d.shares);sv('i-years',d.years);sv('i-wacc',d.wacc);sv('i-tgr',d.tgr);sv('i-exitMult',d.exitMult);const w=co.wacc;sv('w-rf',w.rf);sv('w-erp',w.erp);sv('w-beta',w.beta);sv('w-crp',w.crp);sv('w-size',w.size);el('w-rating').value=w.rating;toggleKdManual();sv('w-tax',w.tax);sv('w-equity-val',w.equityVal);sv('w-debt-val',w.debtVal);sv('w-interest',w.interest);tranches=w.tranches.map(t=>({...t}));renderTranches();const r=co.risk;sv('r-rawBeta',r.rawBeta);sv('r-de',r.de);sv('r-taxRate',r.taxRate);sv('r-rf',r.rf);sv('r-erp',r.erp);sv('r-alpha',r.alpha);sv('r-kd',r.kd);sv('r-we',r.we);sv('r-wd',r.wd);renderOverview();calcDCF();calcWACC();calcRisk();renderFinancials();renderVerdict();el('insight-idle').className='show';el('insight-loading').className='';el('insight-error').className='';el('insight-result').className='';el('insight-result').innerHTML='';}
+function renderOverview(){const co=COMPANIES[currentCo];el('ov-company').textContent=co.name;el('ov-ticker').textContent=co.ticker;el('ov-sector-full').textContent=co.sector;el('ov-mcap').textContent=co.mcap;el('ov-ticker-leg').textContent=co.ticker;const ret=co.ret1y;el('ov-perf').textContent=(ret>=0?'+':'')+n1(ret*100)+'%';el('ov-perf').style.color=ret>=0?'var(--mint)':'var(--red)';const stock=getStock(co.seed),bench=BENCH;const sn=stock.map(v=>v/stock[0]),bn=bench.map(v=>v/bench[0]);const all=[...sn,...bn],mn=Math.min(...all),mx=Math.max(...all);const sx=i=>(i/(sn.length-1))*800,sy=v=>84-((v-mn)/(mx-mn||1))*80;let sp='',bp='';sn.forEach((v,i)=>{sp+=(i?'L':'M')+sx(i)+','+sy(v);});bn.forEach((v,i)=>{bp+=(i?'L':'M')+sx(i)+','+sy(v);});el('perf-svg').innerHTML=`<path d="${bp}" fill="none" stroke="#5a9ee0" stroke-width="1" opacity=".5"/><path d="${sp}" fill="none" stroke="#c9a84c" stroke-width="1.5"/>`;const k=co.kpis,h=co.hist;const latestRev=h.revenue[h.revenue.length-1],latestEbitda=h.ebitda[h.ebitda.length-1];const margin=latestEbitda/latestRev;el('ov-kpis-1').innerHTML=[kpiCard('Revenue',cr(latestRev),h.years[h.years.length-1],'accent'),kpiCard('EBITDA',cr(latestEbitda),`Margin ${n1(margin*100)}%`),kpiCard('PAT',cr(h.pat[h.pat.length-1]),''),kpiCard('EV/EBITDA',n1(k.evEbitda)+'x',''),kpiCard('P/E',n1(k.pe)+'x','')].join('');el('ov-kpis-2').innerHTML=[kpiCard('RoCE',n1(k.roce)+'%',''),kpiCard('RoE',n1(k.roe)+'%',''),kpiCard('Net D/E',n2(k.netDE)+'x',k.netDE<0?'Net Cash':''),kpiCard('FCF Yield',n1(k.fcfYield)+'%',''),kpiCard('Current Ratio',n2(k.currentRatio)+'x',''),kpiCard('Interest Cover',n1(k.interestCover)+'x',''),kpiCard('1Y Return',(ret>=0?'+':'')+n1(ret*100)+'%','',ret>=0?'':'warn'),kpiCard('Mkt Cap',co.mcap,'')].join('');}
+function kpiCard(label,value,sub,cls=''){return`<div class="kpi ${cls}"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div>${sub?`<div class="kpi-sub">${sub}</div>`:''}</div>`;}
+function calcDCF(){const baseRev=gv('i-baseRev'),g=gv('i-revGrowth')/100,em=gv('i-ebitdaMargin')/100,t=gv('i-taxRate')/100;const da=gv('i-da'),capex=gv('i-capex'),nwcPct=gv('i-nwcPct')/100,wacc=gv('i-wacc')/100;const tgr=gv('i-tgr')/100,exitMult=gv('i-exitMult'),netDebt=gv('i-netDebt'),shares=gv('i-shares');const years=clamp(Math.round(gv('i-years')),3,10);const proj=[];let pvSum=0;for(let y=1;y<=years;y++){const rev=baseRev*Math.pow(1+g,y);const ebitda=rev*em;const ebit=ebitda-da;const nopat=ebit*(1-t);const fcff=nopat+da-capex-rev*nwcPct;const pv=fcff/Math.pow(1+wacc,y);pvSum+=pv;proj.push({y,g,rev,ebitda,ebit,nopat,fcff,pv});}const lastFCFF=proj[proj.length-1].fcff;const lastEBITDA=proj[proj.length-1].ebitda;const tvGGM=(wacc>tgr)?lastFCFF*(1+tgr)/(wacc-tgr):0;const tvExit=lastEBITDA*exitMult;const tv=(tvGGM+tvExit)/2;const pvTV=tv/Math.pow(1+wacc,years);const ev=pvSum+pvTV;const eqVal=ev-netDebt;const pricePerShare=shares>0?eqVal/shares:0;const tvPct=ev>0?pvTV/ev:0;const tbody=el('proj-tbody');tbody.innerHTML='';proj.forEach(p=>{tbody.innerHTML+=`<tr><td class="td-text">Year ${p.y}</td><td>${n1(g*100)}%</td><td>${cr(p.rev)}</td><td>${cr(p.ebitda)}</td><td>${cr(p.ebit)}</td><td>${cr(p.nopat)}</td><td class="td-mint">${cr(p.fcff)}</td><td class="td-gold">${cr(p.pv)}</td></tr>`;});tbody.innerHTML+=`<tr class="tr-total"><td>Terminal Value</td><td colspan="5" style="text-align:center;">GGM: ${cr(tvGGM)} · Exit: ${cr(tvExit)} · Blended: ${cr(tv)}</td><td>${cr(tv)}</td><td>${cr(pvTV)}</td></tr>`;el('dcf-output-rows').innerHTML=[outRow('PV of FCFFs',cr(pvSum)),outRow('PV of Terminal Value',cr(pvTV)),outRow('Enterprise Value',cr(ev)),outRow('(-) Net Debt',cr(netDebt)),outRow('Equity Value',cr(eqVal)),outRow('TV as % of EV',n1(tvPct*100)+'%')].join('');el('dcf-price').textContent=pricePerShare>0?`₹${Math.round(pricePerShare).toLocaleString('en-IN')}`:'₹—';buildSensitivity(wacc,tgr,pricePerShare,proj,years,netDebt,shares,da,capex,baseRev,nwcPct,em,t,g);}
+function outRow(label,val){return`<div style="display:flex;justify-content:space-between;padding:4px 0;"><span class="mono" style="font-size:10px;color:var(--text-dim);">${label}</span><span class="mono" style="font-size:11px;color:var(--text-mid);">${val}</span></div>`;}
+function buildSensitivity(baseWacc,baseTgr,basePrice,proj,years,netDebt,shares,da,capex,baseRev,nwcPct,em,t,g){const wS=[-2,-1,0,1,2].map(d=>baseWacc+d*0.005);const tS=[-2,-1,0,1,2].map(d=>baseTgr+d*0.005);let html='<thead><tr><th>WACC \\ TGR</th>';tS.forEach(tg=>html+=`<th>${(tg*100).toFixed(1)}%</th>`);html+='</tr></thead><tbody>';wS.forEach(w=>{html+=`<tr><td class="td-text">${(w*100).toFixed(1)}%</td>`;tS.forEach(tg=>{let pvS=0;for(let y=1;y<=years;y++){const rev=baseRev*Math.pow(1+g,y);const ebitda=rev*em;const ebit=ebitda-da;const nopat=ebit*(1-t);const fcff=nopat+da-capex-rev*nwcPct;pvS+=fcff/Math.pow(1+w,y);}const lr=baseRev*Math.pow(1+g,years);const le=lr*em;const lf=(le-da)*(1-t)+da-capex-lr*nwcPct;const tvG=(w>tg)?lf*(1+tg)/(w-tg):0;const tvE=le*(gv('i-exitMult'));const tvB=(tvG+tvE)/2;const pvTV=tvB/Math.pow(1+w,years);const ev=pvS+pvTV;const eq=ev-netDebt;const p=shares>0?eq/shares:0;const diff=basePrice>0?(p-basePrice)/basePrice:0;let cls='';if(Math.abs(w-baseWacc)<0.001&&Math.abs(tg-baseTgr)<0.001)cls='hc-base';else if(diff>0.12)cls='hc-up2';else if(diff>0.04)cls='hc-up1';else if(diff<-0.12)cls='hc-dn2';else if(diff<-0.04)cls='hc-dn1';html+=`<td class="${cls}">₹${Math.round(p).toLocaleString('en-IN')}</td>`;});html+='</tr>';});html+='</tbody>';el('sens-table').innerHTML=html;}
+function toggleKdManual(){el('kd-manual-wrap').style.display=el('w-rating').value==='manual'?'flex':'none';}
+function renderTranches(){const tb=el('tranche-tbody');tb.innerHTML='';tranches.forEach((t,i)=>{tb.innerHTML+=`<tr><td style="text-align:left;">${t.name}</td><td>${t.amt.toLocaleString('en-IN')}</td><td>${n1(t.rate)}</td><td><button class="remove-tranche" onclick="removeTranche(${i})">✕</button></td></tr>`;});}
+function addTranche(){tranches.push({name:'New Tranche',amt:10000,rate:8.0});renderTranches();calcWACC();}
+function removeTranche(i){tranches.splice(i,1);renderTranches();calcWACC();}
+function calcWACC(){const rf=gv('w-rf'),erp=gv('w-erp'),beta=gv('w-beta'),crp=gv('w-crp'),size=gv('w-size');const ke=rf+beta*erp+crp+size;el('w-ke-out').textContent=n2(ke)+'%';const ratingVal=el('w-rating').value;let kdPre;if(ratingVal==='manual'){kdPre=gv('w-kd-manual');}else{const spread=parseFloat(ratingVal);kdPre=rf+spread;if(tranches.length>0){let wSum=0,rSum=0;tranches.forEach(t=>{wSum+=t.amt;rSum+=t.amt*t.rate;});if(wSum>0)kdPre=rSum/wSum;}}const tax=gv('w-tax')/100;const kdPost=kdPre*(1-tax);el('w-kd-out').textContent=n2(kdPre)+'%';el('w-kdat-out').textContent=n2(kdPost)+'%';const eqV=gv('w-equity-val'),debtV=gv('w-debt-val');const total=eqV+debtV;const we=total>0?eqV/total:1,wd=total>0?debtV/total:0;el('w-we-disp').textContent=n1(we*100)+'%';el('w-wd-disp').textContent=n1(wd*100)+'%';const interest=gv('w-interest');el('w-taxshield-out').textContent=cr(interest*tax);const wacc=ke*we+kdPost*wd;el('w-wacc-out').textContent=n2(wacc)+'%';el('w-wacc-formula').textContent=`${n2(ke)}% × ${n1(we*100)}% + ${n2(kdPost)}% × ${n1(wd*100)}% = ${n2(wacc)}%`;sv('i-wacc',wacc.toFixed(1));renderWACCBridge(rf,beta,erp,crp,size,ke,kdPre,kdPost,we,wd,wacc);}
+function renderWACCBridge(rf,beta,erp,crp,size,ke,kdPre,kdPost,we,wd,wacc){const maxVal=Math.max(ke,kdPre,wacc,20);const rows=[{label:'Risk-Free Rate (Rf)',val:rf,color:'#5a9ee0'},{label:`β × ERP (${n2(beta)} × ${n1(erp)}%)`,val:beta*erp,color:'#c9a84c'},{label:'Country Risk Premium',val:crp,color:'#e8a020'},{label:'Size Premium',val:size,color:'#2ecc8f'},{label:'= Cost of Equity (Ke)',val:ke,color:'#c9a84c',bold:true},{label:'Pre-Tax Kd',val:kdPre,color:'#5a9ee0'},{label:'After-Tax Kd',val:kdPost,color:'#9aaab8'},{label:`WACC (Ke×${n1(we*100)}% + Kd(1-t)×${n1(wd*100)}%)`,val:wacc,color:'#c9a84c',bold:true}];el('wacc-bridge').innerHTML=rows.map(r=>`<div class="wacc-row"><span class="wacc-label"${r.bold?' style="color:var(--gold);font-weight:500;"':''}>${r.label}</span><div class="wacc-bar-t"><div class="wacc-bar-f" style="width:${(r.val/maxVal*100).toFixed(1)}%;background:${r.color};"></div></div><span class="wacc-val" style="color:${r.color};">${n2(r.val)}%</span></div>`).join('');}
+function calcRisk(){const co=COMPANIES[currentCo];const stockPrices=getStock(co.seed);const sr=rets(stockPrices),mr=rets(BENCH);const regBeta=betaCalc(sr,mr);el('r-regbeta').textContent=n2(regBeta);const rawBeta=gv('r-rawBeta'),de=gv('r-de'),taxR=gv('r-taxRate')/100;const alpha=gv('r-alpha'),rf=gv('r-rf'),erp=gv('r-erp'),kd=gv('r-kd'),we=gv('r-we')/100,wd=gv('r-wd')/100;const unlevBeta=rawBeta/(1+(1-taxR)*de);const adjBeta=blumeAdj(rawBeta);const relevBeta=unlevBeta*(1+(1-taxR)*de);el('beta-output-rows').innerHTML=[outRow('Unlevered Beta (Hamada)',n2(unlevBeta)),outRow('Blume Adjusted Beta',n2(adjBeta)),outRow('Re-Levered Beta',n2(relevBeta))].join('');const keCAPM=rf+rawBeta*erp+alpha;const waccR=keCAPM*we+kd*(1-taxR)*wd;el('capm-output-rows').innerHTML=[outRow('Ke (CAPM)',n2(keCAPM)+'%'),outRow('Ke + α Adj',n2(keCAPM)+'%'),outRow('WACC (Risk)',n2(waccR)+'%')].join('');const vol=volCalc(sr),sharpe=sharpeCalc(sr),sortino=sortinoCalc(sr),mdd=maxDDCalc(stockPrices);const var95=VaRCalc(sr,0.95),var99=VaRCalc(sr,0.99);el('risk-metrics-grid').innerHTML=[kpiCard('Annl. Volatility',pct(vol),'σ (daily ann.)'),kpiCard('Sharpe Ratio',n2(sharpe),'Risk-adj return'),kpiCard('Sortino Ratio',n2(sortino),'Downside-adj'),kpiCard('Max Drawdown',pct(mdd),'Peak to trough','warn'),kpiCard('VaR 95%',pct(var95),'1-day'),kpiCard('VaR 99%',pct(var99),'1-day')].join('');const keTotal=rf+rawBeta*erp+alpha;const maxKe=Math.max(keTotal,20);const bars=[{label:'Risk-Free Rate',val:rf,color:'#5a9ee0'},{label:'Systematic Risk (β×ERP)',val:rawBeta*erp,color:'#c9a84c'},{label:'Alpha / Size Premium',val:alpha,color:'#2ecc8f'}];el('ke-bars').innerHTML=bars.map(b=>`<div class="wacc-row"><span class="wacc-label">${b.label}</span><div class="wacc-bar-t"><div class="wacc-bar-f" style="width:${(b.val/maxKe*100).toFixed(1)}%;background:${b.color};"></div></div><span class="wacc-val" style="color:${b.color};">${n2(b.val)}%</span></div>`).join('');el('ke-total').textContent=n2(keTotal)+'%';const window30=30;const volSeries=[];for(let i=window30;i<sr.length;i++){volSeries.push(volCalc(sr.slice(i-window30,i)));}const volMin=Math.min(...volSeries),volMax=Math.max(...volSeries);let volPath='';volSeries.forEach((v,i)=>{const x=(i/(volSeries.length-1))*600,y=70-((v-volMin)/(volMax-volMin||1))*65;volPath+=(i?'L':'M')+x+','+y;});el('vol-svg').innerHTML=`<path d="${volPath}" fill="none" stroke="#e8a020" stroke-width="1.5"/>`;el('vol-current').textContent=pct(volSeries[volSeries.length-1]);const bins=20,binW=0.1/bins;const counts=new Array(bins).fill(0);sr.forEach(r=>{const idx=clamp(Math.floor((r+0.05)/binW),0,bins-1);counts[idx]++;});const maxCount=Math.max(...counts);el('ret-dist').innerHTML=counts.map((c,i)=>{const h=maxCount>0?(c/maxCount)*60:0;const frac=i/bins;const color=frac<0.3?'var(--red)':frac>0.7?'var(--mint)':'var(--text-dim)';return`<div style="flex:1;height:${h}px;background:${color};border-radius:1px;opacity:0.7;"></div>`;}).join('');renderComps(unlevBeta,de,taxR,rf,erp);buildKeSensitivity(rf,rawBeta,erp,alpha);}
+function renderComps(targetUnlev,targetDE,taxR,rf,erp){const comps=[{name:'TCS',rawB:0.68,de:0.01},{name:'Infosys',rawB:0.72,de:0.01},{name:'HDFC Bank',rawB:1.05,de:8.2},{name:'ICICI Bank',rawB:1.12,de:7.8},{name:'Airtel',rawB:0.88,de:0.28},{name:'L&T',rawB:0.98,de:0.12},{name:'Sun Pharma',rawB:0.78,de:0.02},{name:'Tata Motors',rawB:1.35,de:0.44}];const co=COMPANIES[currentCo];const filtered=comps.filter(c=>c.name!==co.name.split(' ')[0]);const tb=el('comp-tbody');tb.innerHTML='';const unlevs=[];filtered.forEach(c=>{const ub=c.rawB/(1+(1-taxR)*c.de);unlevs.push(ub);const rl=ub*(1+(1-taxR)*targetDE);const ke=rf+rl*erp;tb.innerHTML+=`<tr><td class="td-text">${c.name}</td><td>${n2(c.rawB)}</td><td>${n2(c.de)}</td><td class="td-blue">${n2(ub)}</td><td class="td-gold">${n2(rl)}</td><td>${n2(ke)}%</td></tr>`;});const medUB=unlevs.sort((a,b)=>a-b)[Math.floor(unlevs.length/2)];const medRL=medUB*(1+(1-taxR)*targetDE);const medKe=rf+medRL*erp;tb.innerHTML+=`<tr class="tr-total"><td>Median</td><td>—</td><td>—</td><td>${n2(medUB)}</td><td>${n2(medRL)}</td><td>${n2(medKe)}%</td></tr>`;}
+function buildKeSensitivity(rf,rawBeta,erp,alpha){const betaSteps=[-0.2,-0.1,0,0.1,0.2].map(d=>rawBeta+d);const erpSteps=[-1.0,-0.5,0,0.5,1.0].map(d=>erp+d);let html='<thead><tr><th>Beta \\ ERP</th>';erpSteps.forEach(e=>html+=`<th>${n1(e)}%</th>`);html+='</tr></thead><tbody>';betaSteps.forEach(b=>{html+=`<tr><td class="td-text">${n2(b)}</td>`;erpSteps.forEach(e=>{const ke=rf+b*e+alpha;const isBase=Math.abs(b-rawBeta)<0.01&&Math.abs(e-erp)<0.01;html+=`<td class="${isBase?'hc-base':''}">${n2(ke)}%</td>`;});html+='</tr>';});html+='</tbody>';el('ke-sens-table').innerHTML=html;}
+function renderFinancials(){const co=COMPANIES[currentCo];const h=co.hist;renderBarChart('rev-chart-wrap',h.years,h.revenue,'#5a9ee0');renderBarChart('ebitda-chart-wrap',h.years,h.ebitda,'#c9a84c');const revCAGR=h.revenue.length>1?Math.pow(h.revenue[h.revenue.length-1]/h.revenue[0],1/(h.revenue.length-1))-1:0;const ebitdaCAGR=h.ebitda.length>1?Math.pow(h.ebitda[h.ebitda.length-1]/h.ebitda[0],1/(h.ebitda.length-1))-1:0;el('rev-cagr').textContent=n1(revCAGR*100)+'%';el('ebitda-cagr').textContent=n1(ebitdaCAGR*100)+'%';const fields=[{key:'revenue',label:'Revenue'},{key:'ebitda',label:'EBITDA'},{key:'ebit',label:'EBIT'},{key:'pat',label:'PAT'}];let plHtml='<thead><tr><th style="text-align:left;">Metric</th>';h.years.forEach(y=>plHtml+=`<th>${y}</th>`);plHtml+='</tr></thead><tbody>';fields.forEach(f=>{plHtml+=`<tr><td class="td-text">${f.label}</td>`;h[f.key].forEach((v,i)=>{const oKey=`${f.key}_${i}`;const ov=histOverrides[oKey];const val=ov!==undefined?ov:v;const modified=ov!==undefined&&ov!==v;plHtml+=`<td><input class="editable-cell${modified?' cell-modified':''}" type="number" value="${val}" data-field="${f.key}" data-idx="${i}" data-orig="${v}" onchange="onCellEdit(this)" onfocus="this.select()"/></td>`;});plHtml+='</tr>';});plHtml+=`<tr><td class="td-text" style="color:var(--text-dim);">EBITDA Margin</td>`;h.years.forEach((_,i)=>{const rev=histOverrides[`revenue_${i}`]||h.revenue[i];const ebitda=histOverrides[`ebitda_${i}`]||h.ebitda[i];plHtml+=`<td style="color:var(--gold-dim);">${rev>0?n1(ebitda/rev*100):'—'}%</td>`;});plHtml+='</tr>';plHtml+=`<tr><td class="td-text" style="color:var(--text-dim);">PAT Margin</td>`;h.years.forEach((_,i)=>{const rev=histOverrides[`revenue_${i}`]||h.revenue[i];const pat=histOverrides[`pat_${i}`]||h.pat[i];plHtml+=`<td style="color:var(--text-dim);">${rev>0?n1(pat/rev*100):'—'}%</td>`;});plHtml+='</tr></tbody>';el('pl-table').innerHTML=plHtml;const k=co.kpis;el('bs-kpis').innerHTML=[kpiCard('Total Debt (Latest)',cr(h.debt[h.debt.length-1]),''),kpiCard('Total Equity',cr(h.equity[h.equity.length-1]),''),kpiCard('Cash & Equivalents',cr(h.cash[h.cash.length-1]),''),kpiCard('Net D/E',n2(k.netDE)+'x',k.netDE<0?'Net Cash':''),kpiCard('RoCE',n1(k.roce)+'%',''),kpiCard('RoE',n1(k.roe)+'%',''),kpiCard('Current Ratio',n2(k.currentRatio)+'x',''),kpiCard('Interest Cover',n1(k.interestCover)+'x','')].join('');}
+function renderBarChart(wrapId,labels,data,color){const wrap=el(wrapId);const mx=Math.max(...data.map(Math.abs));wrap.innerHTML=`<div style="display:flex;align-items:flex-end;gap:6px;height:60px;">${data.map((v,i)=>{const h=mx>0?(Math.abs(v)/mx)*55:0;return`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;"><div style="width:100%;height:${h}px;background:${color};border-radius:3px 3px 0 0;opacity:${0.5+i*0.12};transition:height .3s;"></div><span class="mono" style="font-size:8px;color:var(--text-dim);">${labels[i]}</span></div>`;}).join('')}</div>`;}
+function onCellEdit(input){const field=input.dataset.field,idx=parseInt(input.dataset.idx),orig=parseFloat(input.dataset.orig);const val=parseFloat(input.value);if(isNaN(val))return;const key=`${field}_${idx}`;if(val!==orig){histOverrides[key]=val;input.classList.add('cell-modified');isOverridden=true;el('override-warning').style.display='block';}else{delete histOverrides[key];input.classList.remove('cell-modified');isOverridden=Object.keys(histOverrides).length>0;el('override-warning').style.display=isOverridden?'block':'none';}}
+function resetFinancials(){histOverrides={};isOverridden=false;el('override-warning').style.display='none';renderFinancials();}
+function generateInsights(){el('insight-idle').className='';el('insight-loading').className='show';el('insight-error').className='';el('insight-result').className='';setTimeout(()=>{try{const ins=buildInsights();el('insight-loading').className='';el('insight-result').className='show';el('insight-result').innerHTML=renderInsight(ins);}catch(e){console.error(e);el('insight-loading').className='';el('insight-error').className='show';}},1200);}
+function buildInsights(){const co=COMPANIES[currentCo];const k=co.kpis,h=co.hist;const wacc=gv('i-wacc'),tgr=gv('i-tgr'),g=gv('i-revGrowth'),em=gv('i-ebitdaMargin');const baseRev=gv('i-baseRev'),shares=gv('i-shares'),netDebt=gv('i-netDebt');const years=clamp(Math.round(gv('i-years')),3,10);let pvS=0;for(let y=1;y<=years;y++){const rev=baseRev*Math.pow(1+g/100,y);const ebitda=rev*em/100;const ebit=ebitda-gv('i-da');const nopat=ebit*(1-gv('i-taxRate')/100);const fcff=nopat+gv('i-da')-gv('i-capex')-rev*gv('i-nwcPct')/100;pvS+=fcff/Math.pow(1+wacc/100,y);}const lastRev=baseRev*Math.pow(1+g/100,years);const lastEbitda=lastRev*em/100;const lastFCFF=(lastEbitda-gv('i-da'))*(1-gv('i-taxRate')/100)+gv('i-da')-gv('i-capex')-lastRev*gv('i-nwcPct')/100;const tvG=(wacc/100>tgr/100)?lastFCFF*(1+tgr/100)/(wacc/100-tgr/100):0;const tvE=lastEbitda*gv('i-exitMult');const tv=(tvG+tvE)/2;const pvTV=tv/Math.pow(1+wacc/100,years);const ev=pvS+pvTV;const eqVal=ev-netDebt;const price=shares>0?eqVal/shares:0;const tvPct=ev>0?pvTV/ev:0;const stockPrices=getStock(co.seed);const sr=rets(stockPrices);const vol=volCalc(sr),sharpe=sharpeCalc(sr),mdd=maxDDCalc(stockPrices);let rating='HOLD',ratingColor='var(--amber)';if(k.fcfYield>3&&k.roce>15&&sharpe>0.5){rating='BUY';ratingColor='var(--mint)';}else if(k.fcfYield<1.5||k.roce<8||mdd>0.3){rating='SELL';ratingColor='var(--red)';}const bulls=[],bears=[],flags=[];if(g>10)bulls.push(`Strong revenue momentum at ${n1(g)}% growth`);if(em>20)bulls.push(`Healthy EBITDA margins of ${n1(em)}%`);if(k.roce>20)bulls.push(`Superior capital efficiency with RoCE of ${n1(k.roce)}%`);if(k.fcfYield>3)bulls.push(`Attractive FCF yield of ${n1(k.fcfYield)}%`);if(k.currentRatio>1.5)bulls.push(`Strong liquidity (Current Ratio ${n2(k.currentRatio)}x)`);if(k.netDE<0)bulls.push(`Net cash position (Net D/E ${n2(k.netDE)}x)`);if(g<8)bears.push(`Revenue growth of ${n1(g)}% trails expectations`);if(em<15)bears.push(`Thin margins (${n1(em)}%) limited buffer`);if(k.netDE>0.5)bears.push(`Elevated leverage (Net D/E ${n2(k.netDE)}x)`);if(k.pe>40)bears.push(`Rich valuation at ${n1(k.pe)}x P/E`);if(wacc>13)bears.push(`High WACC (${n1(wacc)}%)`);if(k.interestCover<4)bears.push(`Thin interest coverage (${n1(k.interestCover)}x)`);if(tvPct>0.65)flags.push(`TV accounts for ${n1(tvPct*100)}% of EV`);if(mdd>0.2)flags.push(`Max drawdown of ${n1(mdd*100)}%`);if(sharpe<0.5)flags.push(`Sharpe Ratio of ${n2(sharpe)} below threshold`);return{co,rating,ratingColor,price,wacc,tgr,g,em,vol,sharpe,mdd,tvPct,bulls:bulls.slice(0,4),bears:bears.slice(0,4),flags:flags.slice(0,3),k};}
+function renderInsight(ins){const{co,rating,ratingColor,price,wacc,tgr,g,em,vol,sharpe,mdd,tvPct,bulls,bears,flags,k}=ins;return`<div class="fade-in"><div style="display:flex;gap:16px;margin-bottom:20px;"><div class="panel" style="flex:1;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><div><div class="serif" style="font-size:24px;font-weight:700;color:var(--text);">${co.name}</div><div class="mono" style="font-size:10px;color:var(--text-dim);margin-top:4px;">DealStudio Intelligence Report · ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</div></div><div style="text-align:center;padding:12px 20px;background:${rating==='BUY'?'rgba(46,204,143,.08)':rating==='SELL'?'rgba(224,90,90,.08)':'rgba(232,160,32,.08)'};border:1px solid ${ratingColor};border-radius:6px;"><div class="serif" style="font-size:28px;font-weight:700;color:${ratingColor};">${rating}</div><div class="mono" style="font-size:9px;color:var(--text-dim);margin-top:2px;">RATING</div></div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px;">${[{l:'Intrinsic Value',v:`₹${Math.round(price).toLocaleString('en-IN')}`},{l:'WACC',v:n1(wacc)+'%'},{l:'Rev Growth',v:n1(g)+'%'},{l:'EBITDA Margin',v:n1(em)+'%'},{l:'Volatility',v:pct(vol)},{l:'Sharpe',v:n2(sharpe)}].map(x=>`<div style="padding:8px 12px;background:var(--panel-hi);border:1px solid var(--border);border-radius:4px;"><div class="mono" style="font-size:8px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.1em;">${x.l}</div><div class="mono" style="font-size:13px;color:var(--text);margin-top:2px;">${x.v}</div></div>`).join('')}</div></div></div><div class="grid-2" style="margin-bottom:16px;"><div class="panel" style="border-color:rgba(46,204,143,.2);"><div class="rule" style="margin-top:0;"><span class="label" style="color:var(--mint);">Bull Case</span><div class="rule-line"></div></div>${bulls.map((b,i)=>`<div style="padding:6px 0;border-bottom:1px solid rgba(30,42,53,.3);"><span class="mono" style="font-size:10px;color:var(--mint-dim);margin-right:8px;">${i+1}.</span><span class="mono" style="font-size:11px;color:var(--text-mid);">${b}</span></div>`).join('')}</div><div class="panel" style="border-color:rgba(224,90,90,.2);"><div class="rule" style="margin-top:0;"><span class="label" style="color:var(--red);">Bear Case</span><div class="rule-line"></div></div>${bears.map((b,i)=>`<div style="padding:6px 0;border-bottom:1px solid rgba(30,42,53,.3);"><span class="mono" style="font-size:10px;color:var(--red-dim);margin-right:8px;">${i+1}.</span><span class="mono" style="font-size:11px;color:var(--text-mid);">${b}</span></div>`).join('')}</div></div>${flags.length?`<div class="panel" style="border-color:rgba(232,160,32,.3);margin-bottom:16px;"><div class="rule" style="margin-top:0;"><span class="label" style="color:var(--amber);">⚠ Red Flags</span><div class="rule-line"></div></div>${flags.map(f=>`<div style="padding:5px 0;"><span class="mono" style="font-size:11px;color:var(--amber);">• ${f}</span></div>`).join('')}</div>`:''}<div class="panel"><div class="rule" style="margin-top:0;"><span class="label accent">Quant Scorecard</span><div class="rule-line"></div></div><div class="grid-4">${[{l:'EV/EBITDA',v:n1(k.evEbitda)+'x'},{l:'P/E',v:n1(k.pe)+'x'},{l:'RoCE',v:n1(k.roce)+'%'},{l:'RoE',v:n1(k.roe)+'%'},{l:'FCF Yield',v:n1(k.fcfYield)+'%'},{l:'Max DD',v:pct(mdd)},{l:'TV/EV',v:n1(tvPct*100)+'%'},{l:'Net D/E',v:n2(k.netDE)+'x'}].map(x=>`<div style="padding:8px 10px;background:var(--panel-hi);border:1px solid var(--border);border-radius:4px;"><div class="mono" style="font-size:8px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.1em;">${x.l}</div><div class="mono" style="font-size:14px;color:var(--text);margin-top:3px;">${x.v}</div></div>`).join('')}</div></div></div>`;}
+
+/* ═══ EXCEL EXPORT ENGINE ═══ */
+function toggleExportMenu(){el('export-menu').classList.toggle('show');}
+document.addEventListener('click',e=>{if(!e.target.closest('.export-wrap')){const m=el('export-menu');if(m)m.classList.remove('show');}});
+function showToast(msg){const t=el('export-toast');t.textContent='✓ '+msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+function addSheet(wb,name,aoa,colWidths){const ws=XLSX.utils.aoa_to_sheet(aoa);if(colWidths)ws['!cols']=colWidths.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,name);return ws;}
+function buildOverviewSheet(){const co=COMPANIES[currentCo];const k=co.kpis,h=co.hist;const lr=h.revenue[h.revenue.length-1],le=h.ebitda[h.ebitda.length-1];return{rows:[['DealStudio Pro — Overview'],['Company',co.name],['Ticker',co.ticker],['Sector',co.sector],['Market Cap',co.mcap],['1Y Return',(co.ret1y*100).toFixed(1)+'%'],[],['KEY METRICS'],['Metric','Value'],['Revenue',lr],['EBITDA',le],['EBITDA Margin',(le/lr*100).toFixed(1)+'%'],['PAT',h.pat[h.pat.length-1]],['EV/EBITDA',k.evEbitda+'x'],['P/E',k.pe+'x'],['RoCE',k.roce+'%'],['RoE',k.roe+'%'],['Net D/E',k.netDE+'x'],['FCF Yield',k.fcfYield+'%'],['Current Ratio',k.currentRatio+'x'],['Interest Cover',k.interestCover+'x'],[],['HISTORICAL DATA (₹ Cr)'],['Metric',...h.years],['Revenue',...h.revenue],['EBITDA',...h.ebitda],['EBIT',...h.ebit],['PAT',...h.pat],['Total Debt',...h.debt],['Equity',...h.equity],['Cash',...h.cash]],widths:[22,16,16,16,16,16]};}
+function buildValuationSheet(){const co=COMPANIES[currentCo];const baseRev=gv('i-baseRev'),g=gv('i-revGrowth')/100,em=gv('i-ebitdaMargin')/100,t=gv('i-taxRate')/100,da=gv('i-da'),capex=gv('i-capex'),nwcPct=gv('i-nwcPct')/100,wacc=gv('i-wacc')/100,tgr=gv('i-tgr')/100,exitMult=gv('i-exitMult'),netDebt=gv('i-netDebt'),shares=gv('i-shares'),years=clamp(Math.round(gv('i-years')),3,10);const rows=[['DealStudio Pro — DCF Valuation'],['Company',co.name],[],['ASSUMPTIONS'],['Base Revenue (₹ Cr)',baseRev],['Revenue Growth',gv('i-revGrowth')+'%'],['EBITDA Margin',gv('i-ebitdaMargin')+'%'],['Tax Rate',gv('i-taxRate')+'%'],['D&A (₹ Cr)',da],['Capex (₹ Cr)',capex],['NWC % Rev',gv('i-nwcPct')+'%'],['WACC',gv('i-wacc')+'%'],['TGR',gv('i-tgr')+'%'],['Exit Multiple',exitMult+'x'],['Net Debt',netDebt],['Shares',shares],[],['PROJECTION SCHEDULE'],['Year','Growth','Revenue','EBITDA','EBIT','NOPAT','FCFF','PV(FCFF)']];let pvSum=0;for(let y=1;y<=years;y++){const rev=baseRev*Math.pow(1+g,y),ebitda=rev*em,ebit=ebitda-da,nopat=ebit*(1-t),fcff=nopat+da-capex-rev*nwcPct,pv=fcff/Math.pow(1+wacc,y);pvSum+=pv;rows.push(['Year '+y,(g*100).toFixed(1)+'%',Math.round(rev),Math.round(ebitda),Math.round(ebit),Math.round(nopat),Math.round(fcff),Math.round(pv)]);}const lr=baseRev*Math.pow(1+g,years),le=lr*em,lf=(le-da)*(1-t)+da-capex-lr*nwcPct;const tvGGM=(wacc>tgr)?lf*(1+tgr)/(wacc-tgr):0,tvExit=le*exitMult,tv=(tvGGM+tvExit)/2,pvTV=tv/Math.pow(1+wacc,years),ev=pvSum+pvTV,eqVal=ev-netDebt,price=shares>0?eqVal/shares:0;rows.push([],['OUTPUT'],['PV of FCFFs',Math.round(pvSum)],['PV of TV',Math.round(pvTV)],['Enterprise Value',Math.round(ev)],['(-) Net Debt',netDebt],['Equity Value',Math.round(eqVal)],['TV as % of EV',(ev>0?pvTV/ev*100:0).toFixed(1)+'%'],['Intrinsic Value/Share','₹'+Math.round(price).toLocaleString('en-IN')]);rows.push([],['SENSITIVITY (WACC × TGR)']);const wS=[-2,-1,0,1,2].map(d=>wacc+d*0.005),tS=[-2,-1,0,1,2].map(d=>tgr+d*0.005);rows.push(['WACC \\ TGR',...tS.map(x=>(x*100).toFixed(1)+'%')]);wS.forEach(w=>{const r=[(w*100).toFixed(1)+'%'];tS.forEach(tg=>{let p2=0;for(let y=1;y<=years;y++){const rev=baseRev*Math.pow(1+g,y),ebitda=rev*em,ebit=ebitda-da,nopat=ebit*(1-t),fcff=nopat+da-capex-rev*nwcPct;p2+=fcff/Math.pow(1+w,y);}const lr2=baseRev*Math.pow(1+g,years),le2=lr2*em,lf2=(le2-da)*(1-t)+da-capex-lr2*nwcPct;const tv2G=(w>tg)?lf2*(1+tg)/(w-tg):0,tv2E=le2*exitMult,tv2=(tv2G+tv2E)/2,pv2=tv2/Math.pow(1+w,years),ev2=p2+pv2,eq2=ev2-netDebt,pr=shares>0?eq2/shares:0;r.push('₹'+Math.round(pr).toLocaleString('en-IN'));});rows.push(r);});return{rows,widths:[22,14,14,14,14,14,14,14]};}
+function buildWACCSheet(){const co=COMPANIES[currentCo];const rf=gv('w-rf'),erp=gv('w-erp'),beta=gv('w-beta'),crp=gv('w-crp'),size=gv('w-size'),ke=rf+beta*erp+crp+size;const rv=el('w-rating').value;let kdPre;if(rv==='manual')kdPre=gv('w-kd-manual');else{kdPre=rf+parseFloat(rv);if(tranches.length>0){let ws=0,rs=0;tranches.forEach(t=>{ws+=t.amt;rs+=t.amt*t.rate;});if(ws>0)kdPre=rs/ws;}}const tax=gv('w-tax')/100,kdPost=kdPre*(1-tax),eqV=gv('w-equity-val'),debtV=gv('w-debt-val'),total=eqV+debtV,we=total>0?eqV/total:1,wd=total>0?debtV/total:0,wacc=ke*we+kdPost*wd;const rows=[['DealStudio Pro — WACC Engine'],['Company',co.name],[],['COST OF EQUITY (CAPM)'],['Risk-Free Rate',rf+'%'],['ERP',erp+'%'],['Beta',beta],['CRP',crp+'%'],['Size Premium',size+'%'],['β × ERP',(beta*erp).toFixed(2)+'%'],['Ke',ke.toFixed(2)+'%'],[],['COST OF DEBT'],['Pre-Tax Kd',kdPre.toFixed(2)+'%'],['Tax Rate',(tax*100).toFixed(1)+'%'],['After-Tax Kd',kdPost.toFixed(2)+'%'],[],['DEBT TRANCHES'],['Tranche','Amount (₹ Cr)','Rate (%)']];tranches.forEach(t=>rows.push([t.name,t.amt,t.rate]));rows.push([],['CAPITAL STRUCTURE'],['Equity (₹ Cr)',eqV],['Debt (₹ Cr)',debtV],['We',(we*100).toFixed(1)+'%'],['Wd',(wd*100).toFixed(1)+'%'],['Interest Expense',gv('w-interest')],['Tax Shield',Math.round(gv('w-interest')*tax)],[],['WACC',wacc.toFixed(2)+'%']);return{rows,widths:[24,16,12]};}
+function buildRiskSheet(){const co=COMPANIES[currentCo];const sp=getStock(co.seed),sr=rets(sp),mr=rets(BENCH);const rb=betaCalc(sr,mr),rawBeta=gv('r-rawBeta'),de=gv('r-de'),taxR=gv('r-taxRate')/100,alpha=gv('r-alpha'),rf=gv('r-rf'),erp=gv('r-erp');const ub=rawBeta/(1+(1-taxR)*de),ab=blumeAdj(rawBeta);const vol=volCalc(sr),sharpe=sharpeCalc(sr),sortino=sortinoCalc(sr),mdd=maxDDCalc(sp),v95=VaRCalc(sr,0.95),v99=VaRCalc(sr,0.99),ke=rf+rawBeta*erp+alpha;const rows=[['DealStudio Pro — Beta & Risk'],['Company',co.name],[],['BETA'],['Regression Beta',rb.toFixed(4)],['Raw Beta',rawBeta],['D/E',de],['Unlevered (Hamada)',ub.toFixed(4)],['Blume Adjusted',ab.toFixed(4)],[],['CAPM'],['Rf',rf+'%'],['ERP',erp+'%'],['Alpha',alpha+'%'],['Ke',ke.toFixed(2)+'%'],[],['RISK METRICS'],['Volatility',(vol*100).toFixed(2)+'%'],['Sharpe',sharpe.toFixed(4)],['Sortino',sortino.toFixed(4)],['Max Drawdown',(mdd*100).toFixed(2)+'%'],['VaR 95%',(v95*100).toFixed(2)+'%'],['VaR 99%',(v99*100).toFixed(2)+'%'],[],['COMPS'],['Company','Raw β','D/E','Unlev β','Re-Lev β','Ke']];const comps=[{name:'TCS',rawB:0.68,de:0.01},{name:'Infosys',rawB:0.72,de:0.01},{name:'HDFC Bank',rawB:1.05,de:8.2},{name:'Airtel',rawB:0.88,de:0.28},{name:'L&T',rawB:0.98,de:0.12},{name:'Sun Pharma',rawB:0.78,de:0.02},{name:'Tata Motors',rawB:1.35,de:0.44}];comps.forEach(c=>{const u=c.rawB/(1+(1-taxR)*c.de),r=u*(1+(1-taxR)*de),k=rf+r*erp;rows.push([c.name,c.rawB,c.de,u.toFixed(4),r.toFixed(4),k.toFixed(2)+'%']);});return{rows,widths:[20,12,10,12,12,12]};}
+function buildFinancialsSheet(){const co=COMPANIES[currentCo];const h=co.hist,k=co.kpis;const rc=h.revenue.length>1?Math.pow(h.revenue[h.revenue.length-1]/h.revenue[0],1/(h.revenue.length-1))-1:0;const rows=[['DealStudio Pro — Financials'],['Company',co.name],[],['P&L (₹ Cr)'],['Metric',...h.years],['Revenue',...h.revenue],['EBITDA',...h.ebitda],['EBIT',...h.ebit],['PAT',...h.pat],[],['MARGINS'],['EBITDA %',...h.years.map((_,i)=>(h.ebitda[i]/h.revenue[i]*100).toFixed(1)+'%')],['PAT %',...h.years.map((_,i)=>h.revenue[i]>0?(h.pat[i]/h.revenue[i]*100).toFixed(1)+'%':'N/M')],[],['GROWTH'],['Rev YoY','—',...h.revenue.slice(1).map((v,i)=>((v/h.revenue[i]-1)*100).toFixed(1)+'%')],['Revenue CAGR',(rc*100).toFixed(1)+'%'],[],['BALANCE SHEET (₹ Cr)'],['Metric',...h.years],['Debt',...h.debt],['Equity',...h.equity],['Cash',...h.cash],['Net Debt',...h.years.map((_,i)=>h.debt[i]-h.cash[i])],[],['RATIOS'],['RoCE',k.roce+'%'],['RoE',k.roe+'%'],['Net D/E',k.netDE+'x'],['FCF Yield',k.fcfYield+'%'],['Current Ratio',k.currentRatio+'x'],['Interest Cover',k.interestCover+'x']];return{rows,widths:[18,14,14,14,14,14]};}
+function buildIntelligenceSheet(){const co=COMPANIES[currentCo];const k=co.kpis;let ins;try{ins=buildInsights();}catch(e){return{rows:[['Intelligence Report'],['Generate insights on the Intelligence tab first']],widths:[30]};}const rows=[['DealStudio Pro — Intelligence Report'],['Company',co.name],['Date',new Date().toLocaleDateString('en-IN')],['Rating',ins.rating],[],['SUMMARY'],['Intrinsic Value','₹'+Math.round(ins.price).toLocaleString('en-IN')],['WACC',ins.wacc.toFixed(1)+'%'],['Rev Growth',ins.g.toFixed(1)+'%'],['EBITDA Margin',ins.em.toFixed(1)+'%'],['Volatility',(ins.vol*100).toFixed(1)+'%'],['Sharpe',ins.sharpe.toFixed(2)],[],['BULL CASE'],...ins.bulls.map((b,i)=>[(i+1)+'.',b]),[],['BEAR CASE'],...ins.bears.map((b,i)=>[(i+1)+'.',b]),[],['RED FLAGS'],...(ins.flags.length?ins.flags.map(f=>['⚠',f]):[['None identified']]),([]),(['SCORECARD']),['EV/EBITDA',k.evEbitda+'x'],['P/E',k.pe+'x'],['RoCE',k.roce+'%'],['RoE',k.roe+'%'],['FCF Yield',k.fcfYield+'%'],['Net D/E',k.netDE+'x']];return{rows,widths:[24,40]};}
+function exportTab(tab){if(typeof XLSX==='undefined'){alert('SheetJS not loaded. Check internet and reload.');return;}const co=COMPANIES[currentCo];const wb=XLSX.utils.book_new();let d;switch(tab){case'overview':d=buildOverviewSheet();addSheet(wb,'Overview',d.rows,d.widths);break;case'valuation':d=buildValuationSheet();addSheet(wb,'DCF Valuation',d.rows,d.widths);break;case'wacc':d=buildWACCSheet();addSheet(wb,'WACC',d.rows,d.widths);break;case'risk':d=buildRiskSheet();addSheet(wb,'Beta & Risk',d.rows,d.widths);break;case'financials':d=buildFinancialsSheet();addSheet(wb,'Financials',d.rows,d.widths);break;case'intelligence':d=buildIntelligenceSheet();addSheet(wb,'Intelligence',d.rows,d.widths);break;}XLSX.writeFile(wb,`DealStudio_${co.ticker}_${tab}.xlsx`);el('export-menu').classList.remove('show');showToast(`${tab} → ${co.ticker}_${tab}.xlsx`);}
+function exportAll(){if(typeof XLSX==='undefined'){alert('SheetJS not loaded. Check internet and reload.');return;}const co=COMPANIES[currentCo];const wb=XLSX.utils.book_new();[{n:'Overview',fn:buildOverviewSheet},{n:'DCF Valuation',fn:buildValuationSheet},{n:'WACC',fn:buildWACCSheet},{n:'Beta & Risk',fn:buildRiskSheet},{n:'Financials',fn:buildFinancialsSheet},{n:'Intelligence',fn:buildIntelligenceSheet}].forEach(t=>{const d=t.fn();addSheet(wb,t.n,d.rows,d.widths);});XLSX.writeFile(wb,`DealStudio_${co.ticker}_FullExport.xlsx`);el('export-menu').classList.remove('show');showToast(`All tabs → ${co.ticker}_FullExport.xlsx`);}
+// ═══ SEARCH ═══
+function searchCompany(query){
+  var dd=el('search-dropdown');
+  if(!query||query.length<1){dd.className='search-dropdown';return;}
+  var q=query.toLowerCase();
+  var matches=Object.entries(COMPANIES).filter(function(e){return e[1].ticker.toLowerCase().indexOf(q)>=0||e[1].name.toLowerCase().indexOf(q)>=0;}).slice(0,8);
+  if(!matches.length){dd.className='search-dropdown';return;}
+  dd.innerHTML=matches.map(function(e){return'<div class="search-item" onclick="selectSearchResult(\''+e[0]+'\')"><span>'+e[1].name+'</span><span class="si-ticker">'+e[1].ticker+'</span></div>';}).join('');
+  dd.className='search-dropdown show';
+}
+function selectSearchResult(key){
+  el('company-select').value=key;
+  loadCompany(key);
+  el('search-dropdown').className='search-dropdown';
+  el('co-search').value='';
+  showTab('overview');
+}
+document.addEventListener('click',function(e){if(!e.target.closest('.search-wrap')){var dd=el('search-dropdown');if(dd)dd.className='search-dropdown';}});
+ 
+// ═══ DCF UPSIDE CALCULATOR ═══
+function parseMcap(s){
+  if(!s||s==='—')return 0;
+  var clean=s.replace(/[₹,\s]/g,'');
+  var lm=clean.match(/([\d.]+)L\s*Cr/i);
+  if(lm)return parseFloat(lm[1])*100000;
+  var cm=clean.match(/([\d.]+)\s*Cr/i);
+  if(cm)return parseFloat(cm[1].replace(/,/g,''));
+  return 0;
+}
+function calcUpsideForKey(key){
+  var co=COMPANIES[key];if(!co)return{intrinsic:0,upside:0,verdict:'N/A'};
+  var d=co.dcf,g=d.revGrowth/100,em=d.ebitdaMargin/100,t=d.taxRate/100,wacc=d.wacc/100,tgr=d.tgr/100,years=clamp(d.years,3,10);
+  var pvSum=0;
+  for(var y=1;y<=years;y++){var rev=d.baseRev*Math.pow(1+g,y);var ebitda=rev*em;var ebit=ebitda-d.da;var nopat=ebit*(1-t);var fcff=nopat+d.da-d.capex-rev*(d.nwcPct/100);pvSum+=fcff/Math.pow(1+wacc,y);}
+  var lr=d.baseRev*Math.pow(1+g,years),le=lr*em,lf=(le-d.da)*(1-t)+d.da-d.capex-lr*(d.nwcPct/100);
+  var tvGGM=(wacc>tgr)?lf*(1+tgr)/(wacc-tgr):0,tvExit=le*d.exitMult,tv=(tvGGM+tvExit)/2;
+  var pvTV=tv/Math.pow(1+wacc,years),ev=pvSum+pvTV,eqVal=ev-d.netDebt;
+  var intrinsic=d.shares>0?eqVal/d.shares:0;
+  var mcapNum=parseMcap(co.mcap),mktPrice=d.shares>0?mcapNum/d.shares:0;
+  var upside=mktPrice>0?((intrinsic-mktPrice)/mktPrice):0;
+  var verdict='FAIR';if(upside>0.15)verdict='UNDERVALUED';else if(upside<-0.10)verdict='OVERVALUED';
+  return{intrinsic:intrinsic,mktPrice:mktPrice,upside:upside,verdict:verdict};
+}
+ 
+// ═══ VERDICT (Overview tab) ═══
+function renderVerdict(){
+  var u=calcUpsideForKey(currentCo);
+  var ve=el('ov-verdict'),ue=el('ov-upside-badge');
+  if(!ve)return;
+  var cls=u.verdict==='UNDERVALUED'?'verdict-up':u.verdict==='OVERVALUED'?'verdict-dn':'verdict-neutral';
+  var arrow=u.upside>=0?'↑':'↓';
+  ve.innerHTML='<span class="verdict-badge '+cls+'">'+arrow+' '+u.verdict+'</span>';
+  if(ue){ue.style.display='inline-flex';ue.innerHTML='<span class="mono" style="font-size:10px;color:var(--text-dim);">DCF Upside: </span><span class="mono" style="font-size:11px;font-weight:500;color:'+(u.upside>=0?'var(--mint)':'var(--red)')+';">'+(u.upside>=0?'+':'')+(u.upside*100).toFixed(1)+'%</span><span class="mono" style="font-size:10px;color:var(--text-dim);margin-left:8px;">Intrinsic: ₹'+Math.round(u.intrinsic).toLocaleString('en-IN')+'</span>';}
+}
+ 
+// ═══ SCREENER ═══
+var screenerData=[],screenerSort={col:'upside',dir:-1},screenerFilterCap='all';
+function buildScreenerData(){
+  screenerData=[];
+  Object.entries(COMPANIES).forEach(function(e){
+    var key=e[0],co=e[1];if(key==='custom')return;
+    var u=calcUpsideForKey(key);
+    screenerData.push({key:key,ticker:co.ticker,name:co.name,sector:co.sector.split('·')[0].trim(),cap:co.cap,mcap:co.mcap,ret1y:co.ret1y,evEbitda:co.kpis.evEbitda,pe:co.kpis.pe,roce:co.kpis.roce,roe:co.kpis.roe,fcfYield:co.kpis.fcfYield,netDE:co.kpis.netDE,upside:u.upside,verdict:u.verdict,intrinsic:u.intrinsic});
+  });
+}
+function renderScreener(){
+  buildScreenerData();
+  var filtered=screenerData.filter(function(d){return screenerFilterCap==='all'||d.cap===screenerFilterCap;});
+  var col=screenerSort.col,dir=screenerSort.dir;
+  filtered.sort(function(a,b){var va=a[col],vb=b[col];if(typeof va==='string')return dir*va.localeCompare(vb);return dir*((va||0)-(vb||0));});
+  var totalCos=filtered.length,buyCount=filtered.filter(function(d){return d.verdict==='UNDERVALUED';}).length;
+  var sellCount=filtered.filter(function(d){return d.verdict==='OVERVALUED';}).length;
+  var avgUpside=filtered.length>0?filtered.reduce(function(s,d){return s+d.upside;},0)/filtered.length:0;
+  var avgROCE=filtered.length>0?filtered.reduce(function(s,d){return s+d.roce;},0)/filtered.length:0;
+  el('screener-stats').innerHTML='<div class="screener-stat"><span class="screener-stat-label">Companies</span><span class="screener-stat-val">'+totalCos+'</span></div><div class="screener-stat"><span class="screener-stat-label">Undervalued</span><span class="screener-stat-val" style="color:var(--mint);">'+buyCount+'</span></div><div class="screener-stat"><span class="screener-stat-label">Overvalued</span><span class="screener-stat-val" style="color:var(--red);">'+sellCount+'</span></div><div class="screener-stat"><span class="screener-stat-label">Avg DCF Upside</span><span class="screener-stat-val" style="color:'+(avgUpside>=0?'var(--mint)':'var(--red)')+';">'+(avgUpside*100).toFixed(1)+'%</span></div><div class="screener-stat"><span class="screener-stat-label">Avg RoCE</span><span class="screener-stat-val">'+avgROCE.toFixed(1)+'%</span></div>';
+  var topOps=filtered.slice().sort(function(a,b){return b.upside-a.upside;}).slice(0,5);
+  el('top-opps').innerHTML=topOps.map(function(d,i){return'<div class="opp-card" onclick="selectSearchResult(\''+d.key+'\')"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;"><div class="opp-rank">#'+(i+1)+'</div><div class="verdict-badge '+(d.upside>0.15?'verdict-up':d.upside<-0.1?'verdict-dn':'verdict-neutral')+'">'+(d.upside>=0?'+':'')+(d.upside*100).toFixed(0)+'%</div></div><div class="mono" style="font-size:10px;color:var(--gold);font-weight:500;">'+d.ticker+'</div><div class="mono" style="font-size:9px;color:var(--text-dim);margin-top:2px;">'+(d.name.length>28?d.name.slice(0,26)+'…':d.name)+'</div><div style="display:flex;justify-content:space-between;margin-top:8px;"><div><div class="mono" style="font-size:8px;color:var(--text-dim);">EV/EBITDA</div><div class="mono" style="font-size:11px;color:var(--text);">'+n1(d.evEbitda)+'x</div></div><div><div class="mono" style="font-size:8px;color:var(--text-dim);">RoCE</div><div class="mono" style="font-size:11px;color:var(--text);">'+n1(d.roce)+'%</div></div></div></div>';}).join('');
+  var tbody=el('screener-tbody');
+  tbody.innerHTML=filtered.map(function(d){
+    var uc=d.upside>0.15?'var(--mint)':d.upside<-0.1?'var(--red)':'var(--amber)';
+    var vc=d.verdict==='UNDERVALUED'?'verdict-up':d.verdict==='OVERVALUED'?'verdict-dn':'verdict-neutral';
+    var rc=d.verdict==='UNDERVALUED'?'screener-row-buy':d.verdict==='OVERVALUED'?'screener-row-sell':'';
+    return'<tr class="'+rc+'"><td><span class="co-link" onclick="selectSearchResult(\''+d.key+'\')" style="color:var(--gold);">'+d.ticker+'</span></td><td style="text-align:left;"><span class="co-link" onclick="selectSearchResult(\''+d.key+'\')">'+(d.name.length>32?d.name.slice(0,30)+'…':d.name)+'</span></td><td><span class="cap-badge cap-'+d.cap+'" style="font-size:8px;padding:2px 6px;">'+d.cap.toUpperCase()+'</span></td><td>'+n1(d.evEbitda)+'x</td><td>'+n1(d.pe)+'x</td><td>'+n1(d.roce)+'%</td><td>'+n1(d.roe)+'%</td><td>'+n1(d.fcfYield)+'%</td><td>'+n2(d.netDE)+'x</td><td style="color:'+(d.ret1y>=0?'var(--mint)':'var(--red)')+';">'+(d.ret1y*100).toFixed(1)+'%</td><td style="color:'+uc+';font-weight:500;">'+(d.upside>=0?'+':'')+(d.upside*100).toFixed(1)+'%</td><td><span class="verdict-badge '+vc+'" style="font-size:8px;padding:2px 8px;">'+d.verdict+'</span></td></tr>';
+  }).join('');
+}
+function sortScreener(col){if(screenerSort.col===col)screenerSort.dir*=-1;else{screenerSort.col=col;screenerSort.dir=-1;}renderScreener();}
+function filterCap(cap,btn){screenerFilterCap=cap;document.querySelectorAll('.filter-pill').forEach(function(p){p.classList.remove('active');});if(btn)btn.classList.add('active');renderScreener();}
+ 
+// ═══ COMPARISON ═══
+var compareKeys=[];
+function openComparison(){
+  compareKeys=[currentCo];
+  var keys=Object.keys(COMPANIES);
+  for(var i=0;i<keys.length&&compareKeys.length<3;i++){if(keys[i]!=='custom'&&keys[i]!==currentCo)compareKeys.push(keys[i]);}
+  renderComparison();el('compare-overlay').classList.add('show');
+}
+function closeComparison(){el('compare-overlay').classList.remove('show');}
+function renderComparison(){
+  var keys=compareKeys;
+  var metrics=[
+    {l:'Mkt Cap',get:function(k){return COMPANIES[k].mcap;}},
+    {l:'Revenue',get:function(k){return cr(COMPANIES[k].hist.revenue[4]);}},
+    {l:'EBITDA',get:function(k){return cr(COMPANIES[k].hist.ebitda[4]);}},
+    {l:'Rev Growth',get:function(k){return n1(COMPANIES[k].dcf.revGrowth)+'%';}},
+    {l:'EBITDA Margin',get:function(k){return n1(COMPANIES[k].dcf.ebitdaMargin)+'%';}},
+    {l:'EV/EBITDA',get:function(k){return n1(COMPANIES[k].kpis.evEbitda)+'x';}},
+    {l:'P/E',get:function(k){return n1(COMPANIES[k].kpis.pe)+'x';}},
+    {l:'RoCE',get:function(k){return n1(COMPANIES[k].kpis.roce)+'%';}},
+    {l:'RoE',get:function(k){return n1(COMPANIES[k].kpis.roe)+'%';}},
+    {l:'Net D/E',get:function(k){return n2(COMPANIES[k].kpis.netDE)+'x';}},
+    {l:'FCF Yield',get:function(k){return n1(COMPANIES[k].kpis.fcfYield)+'%';}},
+    {l:'Beta',get:function(k){return n2(COMPANIES[k].risk.rawBeta);}},
+    {l:'WACC',get:function(k){return n1(COMPANIES[k].dcf.wacc)+'%';}},
+    {l:'DCF Upside',get:function(k){var u=calcUpsideForKey(k);return(u.upside>=0?'+':'')+(u.upside*100).toFixed(1)+'%';}},
+    {l:'Verdict',get:function(k){return calcUpsideForKey(k).verdict;}}
+  ];
+  var colW=keys.length<=2?'1fr 1fr':keys.length===3?'1fr 1fr 1fr':'1fr 1fr 1fr 1fr';
+  var html='<div style="display:grid;grid-template-columns:160px '+colW+';gap:0;border:1px solid var(--border);border-radius:6px;overflow:hidden;">';
+  html+='<div style="padding:12px;background:var(--panel-hi);border-bottom:1px solid var(--border);"></div>';
+  keys.forEach(function(k){var co=COMPANIES[k];html+='<div style="padding:12px;background:var(--panel-hi);border-bottom:1px solid var(--border);border-left:1px solid var(--border);"><div class="serif" style="font-size:14px;font-weight:600;color:var(--text);">'+(co.name.length>22?co.name.slice(0,20)+'…':co.name)+'</div><div class="mono" style="font-size:10px;color:var(--gold);margin-top:4px;">'+co.ticker+'</div></div>';});
+  metrics.forEach(function(m){
+    html+='<div style="padding:7px 12px;border-bottom:1px solid rgba(30,42,53,.2);"><span class="mono" style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.1em;">'+m.l+'</span></div>';
+    keys.forEach(function(k){html+='<div style="padding:7px 12px;border-bottom:1px solid rgba(30,42,53,.2);border-left:1px solid var(--border);text-align:right;"><span class="mono" style="font-size:11px;color:var(--text-mid);">'+m.get(k)+'</span></div>';});
+  });
+  html+='</div>';
+  el('compare-content').innerHTML=html;
+}
+init();renderScreener();
+document.querySelectorAll('.tab-panel').forEach(p=>{const f=document.createElement('div');f.className='ds-footer';f.innerHTML='Made by <span class="author">Shaurya Krishna Caroli</span>';p.appendChild(f);});
+</script></body></html>
